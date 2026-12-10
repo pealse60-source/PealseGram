@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">PealseGram</string>
+    <string name="app_tagline">Private. Fast. Yours.</string>
+    <string name="auth_phone_title">Your phone number</string>
+    <string name="auth_code_title">Enter the code</string>
+    <string name="auth_password_title">Two-step verification</string>
+    <string name="send">Send</string>
+    <string name="next">Next</string>
+    <string name="cancel">Cancel</string>
+    <string name="settings">Settings</string>
+</resources>
