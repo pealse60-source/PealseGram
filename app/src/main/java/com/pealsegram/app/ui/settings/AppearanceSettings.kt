@@ -85,10 +85,24 @@ fun AppearancePage(
             SettingsCard {
                 Column(Modifier.padding(14.dp)) {
                     Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(ThemeMode.LIGHT, ThemeMode.DARK, ThemeMode.AMOLED).forEach { mode ->
+                            ThemePreviewCard(
+                                mode = mode,
+                                selected = settings.themeMode == mode,
+                                onClick = { viewModel.setTheme(mode) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(
                         Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        ThemeMode.entries.forEach { mode ->
+                        listOf(ThemeMode.SYSTEM, ThemeMode.MATERIAL_YOU).forEach { mode ->
                             FilterChip(
                                 selected = settings.themeMode == mode,
                                 onClick = { viewModel.setTheme(mode) },
@@ -96,6 +110,13 @@ fun AppearancePage(
                             )
                         }
                     }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Тема сохраняется мгновенно в DataStore и применяется " +
+                            "без перезапуска приложения.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Spacer(Modifier.height(10.dp))
                     SwitchRow(
                         title = "Динамические цвета",
@@ -410,6 +431,79 @@ private fun FontRow(
         IconButton(onClick = onDelete) {
             Icon(Icons.Rounded.DeleteOutline, contentDescription = "Удалить шрифт")
         }
+    }
+}
+
+@Composable
+private fun ThemePreviewCard(
+    mode: ThemeMode,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val background = when (mode) {
+        ThemeMode.LIGHT -> Color(0xFFF7FAF9)
+        ThemeMode.DARK -> Color(0xFF101815)
+        ThemeMode.AMOLED -> Color.Black
+        else -> MaterialTheme.colorScheme.surface
+    }
+    val accent = if (mode == ThemeMode.LIGHT) Color(0xFF0B7A72) else Color(0xFF12B8A6)
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier = modifier
+            .border(
+                width = if (selected) 2.dp else 1.dp,
+                color = if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                shape = shape
+            )
+            .clickable(onClick = onClick)
+            .padding(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .background(background, RoundedCornerShape(11.dp))
+                .padding(9.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.72f)
+                        .height(5.dp)
+                        .background(accent.copy(alpha = 0.85f), CircleShape)
+                )
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .background(accent.copy(alpha = 0.30f), CircleShape)
+                )
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.55f)
+                        .height(4.dp)
+                        .background(accent.copy(alpha = 0.18f), CircleShape)
+                )
+            }
+            if (selected) {
+                Icon(
+                    Icons.Rounded.CheckCircle,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.align(Alignment.TopEnd).size(16.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(5.dp))
+        Text(
+            themeTitle(mode),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
