@@ -38,6 +38,11 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
+      - name: Show toolchain versions
+        run: |
+          java -version
+          ./gradlew --version
+
       - name: Unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
 
