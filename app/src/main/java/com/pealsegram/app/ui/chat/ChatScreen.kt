@@ -300,30 +300,44 @@ fun ChatScreen(
             }
         }
     ) { padding ->
-        LazyColumn(
-            state = listState,
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            itemsIndexed(
-                items = state.messages,
-                key = { _, message -> message.id }
-            ) { index, message ->
-                val previous = state.messages.getOrNull(index - 1)
-                val showDate = previous == null || !sameDay(previous.timestamp, message.timestamp)
-                Column {
-                    if (showDate) {
-                        DateChip(formatDateHeader(message.timestamp))
-                    }
-                    MessageBubble(
-                        message = message,
-                        avatarAccent = state.chat?.accent ?: 0xFF12B8A6,
-                        settings = state.settings.bubbles,
-                        onLongPress = { selectedForDelete = message }
+                .padding(padding)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.background,
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.16f),
+                            MaterialTheme.colorScheme.background
+                        )
                     )
+                )
+        ) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                itemsIndexed(
+                    items = state.messages,
+                    key = { _, message -> message.id }
+                ) { index, message ->
+                    val previous = state.messages.getOrNull(index - 1)
+                    val showDate = previous == null ||
+                        !sameDay(previous.timestamp, message.timestamp)
+                    Column(Modifier.animateItem()) {
+                        if (showDate) {
+                            DateChip(formatDateHeader(message.timestamp))
+                        }
+                        MessageBubble(
+                            message = message,
+                            avatarAccent = state.chat?.accent ?: 0xFF12B8A6,
+                            settings = state.settings.bubbles,
+                            onLongPress = { selectedForDelete = message }
+                        )
+                    }
                 }
             }
         }
@@ -448,12 +462,31 @@ private fun Composer(
             }
             IconButton(
                 onClick = onSend,
-                enabled = draft.isNotBlank() && !sending
+                enabled = draft.isNotBlank() && !sending,
+                modifier = Modifier
+                    .size(46.dp)
+                    .background(
+                        brush = Brush.linearGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.primary,
+                                MaterialTheme.colorScheme.tertiary
+                            )
+                        ),
+                        shape = CircleShape
+                    )
             ) {
                 if (sending) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(
+                        Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
                 } else {
-                    Icon(Icons.Rounded.Send, contentDescription = "Отправить")
+                    Icon(
+                        Icons.Rounded.Send,
+                        contentDescription = "Отправить",
+                        tint = MaterialTheme.colorScheme.onPrimary
+                    )
                 }
             }
         }

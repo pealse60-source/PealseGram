@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Production adapter over [TdLibGateway]. Auth state is driven by TDLib
@@ -61,6 +62,7 @@ class TdLibTelegramClient(
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     private val phone = MutableStateFlow("")
+    private val tempIds = AtomicLong(-1_000_000L)
     @Volatile
     private var initialized = false
 
@@ -203,9 +205,13 @@ class TdLibTelegramClient(
         val message = TdErrorMapper.userMessage(error)
         val flood = error.floodWaitSeconds
         _authState.value = when (val current = _authState.value) {
+            is AuthState.WaitingPhone -> current.copy(error = message, floodWaitSeconds = flood)
             is AuthState.WaitingCode -> current.copy(error = message, floodWaitSeconds = flood)
             is AuthState.WaitingPassword -> current.copy(error = message)
-            else -> AuthState.WaitingPhone(error = message, floodWaitSeconds = flood)
+            AuthState.Idle -> AuthState.WaitingPhone(error = message, floodWaitSeconds = flood)
+            // Errors from regular RPCs (send/edit/delete) must not kick a
+            // signed-in user back to the authorization screen.
+            else -> current
         }
     }
 
@@ -260,7 +266,26 @@ class TdLibTelegramClient(
         messageDao.getForChat(chatId).map { it.toDomain() }
 
     override suspend fun sendText(chatId: Long, text: String): Message? {
-        sendRaw(
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return null
+
+        // Offline-first: the bubble appears immediately from Room and is then
+        // reconciled with the message returned by TDLib.
+        val local = Message(
+            id = tempIds.getAndDecrement(),
+            chatId = chatId,
+            senderId = 0L,
+            senderName = "Вы",
+            text = trimmed,
+            timestamp = System.currentTimeMillis(),
+            isOutgoing = true,
+            status = MessageStatus.SENDING,
+            contentType = MessageContentType.TEXT
+        )
+        messageDao.upsert(local.toEntity())
+        chatDao.touch(chatId, trimmed, local.timestamp)
+
+        val response = sendRaw(
             JSONObject()
                 .put("@type", "sendMessage")
                 .put("chat_id", chatId)
@@ -270,11 +295,24 @@ class TdLibTelegramClient(
                         .put("@type", "inputMessageText")
                         .put(
                             "text",
-                            JSONObject().put("@type", "formattedText").put("text", text)
+                            JSONObject().put("@type", "formattedText").put("text", trimmed)
                         )
                 )
         )
-        return null
+
+        val sent = response?.toDomainOrNull()
+        if (sent != null) {
+            messageDao.deleteById(local.id)
+            messageDao.upsert(sent.toEntity())
+            chatDao.touch(chatId, sent.text, sent.timestamp)
+            return sent
+        }
+
+        val status = if (response != null) MessageStatus.SENT else MessageStatus.FAILED
+        messageDao.get(local.id)?.let { entity ->
+            messageDao.upsert(entity.copy(status = status.name))
+        }
+        return local.copy(status = status)
     }
 
     override suspend fun sendMedia(chatId: Long, media: OutgoingMedia): Message? {
