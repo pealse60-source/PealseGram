@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
@@ -560,6 +561,11 @@ private fun ColorPalette(selected: Long, onSelect: (Long) -> Unit) {
 private fun BubblePreview(text: String, outgoing: Boolean, settings: AppSettings) {
     val bubble = settings.bubbles
     val color = Color(if (outgoing) bubble.outgoingColor else bubble.incomingColor)
+    val gradientEnd = lerp(
+        color,
+        Color(bubble.gradientEndColor),
+        if (outgoing) 0.65f else 0.10f
+    )
     val textColor = if (color.luminance() > 0.52f) Color(0xFF0C1512) else Color.White
     val shape = when (bubble.shape) {
         BubbleShape.SQUARE -> RoundedCornerShape(4.dp)
@@ -585,7 +591,7 @@ private fun BubblePreview(text: String, outgoing: Boolean, settings: AppSettings
             .background(
                 if (bubble.gradientEnabled) {
                     Brush.linearGradient(
-                        listOf(color, Color(bubble.gradientEndColor))
+                        listOf(color, gradientEnd)
                     )
                 } else {
                     Brush.linearGradient(listOf(color, color))

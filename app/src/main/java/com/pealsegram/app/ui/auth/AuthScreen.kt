@@ -1,6 +1,12 @@
 package com.pealsegram.app.ui.auth
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -156,37 +162,47 @@ fun AuthScreen(
                 elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
             ) {
                 Column(Modifier.padding(22.dp)) {
-                    when (step) {
-                        AuthStep.LOADING -> LoadingBody("Подключаемся к Telegram…")
-                        AuthStep.PHONE -> PhoneBody(
-                            ui = ui,
-                            error = remoteError ?: ui.error,
-                            flood = flood,
-                            onPhoneChange = viewModel::onPhoneChange,
-                            onSubmit = viewModel::submitPhone,
-                            onRetry = viewModel::retryConnection
-                        )
-                        AuthStep.CODE -> CodeBody(
-                            ui = ui,
-                            phone = (state as? AuthState.WaitingCode)?.phone
-                                ?: ui.phone,
-                            codeLength = (state as? AuthState.WaitingCode)?.codeLength ?: 5,
-                            error = remoteError ?: ui.error,
-                            flood = flood,
-                            onCodeChange = viewModel::onCodeChange,
-                            onSubmit = viewModel::submitCode,
-                            onResend = viewModel::submitPhone,
-                            onChangeNumber = viewModel::changeNumber
-                        )
-                        AuthStep.PASSWORD -> PasswordBody(
-                            ui = ui,
-                            hint = (state as? AuthState.WaitingPassword)?.hint,
-                            error = remoteError ?: ui.error,
-                            onPasswordChange = viewModel::onPasswordChange,
-                            onSubmit = viewModel::submitPassword,
-                            onChangeNumber = viewModel::changeNumber
-                        )
-                        AuthStep.READY -> LoadingBody("Готово")
+                    AnimatedContent(
+                        targetState = step,
+                        transitionSpec = {
+                            (fadeIn(tween(240)) +
+                                slideInVertically(tween(240)) { height -> height / 10 })
+                                .togetherWith(fadeOut(tween(140)))
+                        },
+                        label = "auth-step"
+                    ) { currentStep ->
+                        when (currentStep) {
+                            AuthStep.LOADING -> LoadingBody("Подключаемся к Telegram…")
+                            AuthStep.PHONE -> PhoneBody(
+                                ui = ui,
+                                error = remoteError ?: ui.error,
+                                flood = flood,
+                                onPhoneChange = viewModel::onPhoneChange,
+                                onSubmit = viewModel::submitPhone,
+                                onRetry = viewModel::retryConnection
+                            )
+                            AuthStep.CODE -> CodeBody(
+                                ui = ui,
+                                phone = (state as? AuthState.WaitingCode)?.phone
+                                    ?: ui.phone,
+                                codeLength = (state as? AuthState.WaitingCode)?.codeLength ?: 5,
+                                error = remoteError ?: ui.error,
+                                flood = flood,
+                                onCodeChange = viewModel::onCodeChange,
+                                onSubmit = viewModel::submitCode,
+                                onResend = viewModel::submitPhone,
+                                onChangeNumber = viewModel::changeNumber
+                            )
+                            AuthStep.PASSWORD -> PasswordBody(
+                                ui = ui,
+                                hint = (state as? AuthState.WaitingPassword)?.hint,
+                                error = remoteError ?: ui.error,
+                                onPasswordChange = viewModel::onPasswordChange,
+                                onSubmit = viewModel::submitPassword,
+                                onChangeNumber = viewModel::changeNumber
+                            )
+                            AuthStep.READY -> LoadingBody("Готово")
+                        }
                     }
                 }
             }

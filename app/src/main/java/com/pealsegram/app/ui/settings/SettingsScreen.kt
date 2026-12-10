@@ -1,6 +1,12 @@
 package com.pealsegram.app.ui.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -119,78 +125,88 @@ fun SettingsScreen(
             )
         }
     ) { padding ->
-        when (page) {
-            SettingsPage.ROOT -> SettingsHome(
-                settings = settings,
-                enabledPlugins = plugins.count { it.enabled },
-                onOpenPage = { page = it },
-                onOpenEditor = onOpenEditor,
-                onOpenArchive = onOpenArchive,
-                onOpenHidden = onOpenHidden,
-                onLock = onLock,
-                onLogout = onLogout,
-                modifier = Modifier.padding(padding)
-            )
-            SettingsPage.APPEARANCE -> AppearancePage(
-                settings = settings,
-                viewModel = viewModel,
-                onOpenBubbles = { page = SettingsPage.BUBBLES },
-                onOpenFonts = { page = SettingsPage.FONTS },
-                onOpenEditor = onOpenEditor,
-                modifier = Modifier.padding(padding)
-            )
-            SettingsPage.BUBBLES -> BubblesPage(
-                settings = settings,
-                viewModel = viewModel,
-                modifier = Modifier.padding(padding)
-            )
-            SettingsPage.FONTS -> FontsPage(
-                fonts = fonts,
-                selectedFontId = settings.fontId,
-                busy = busy,
-                viewModel = viewModel,
-                modifier = Modifier.padding(padding)
-            )
-            SettingsPage.PRIVACY -> PrivacyPage(
-                settings = settings,
-                viewModel = viewModel,
-                onLock = onLock,
-                modifier = Modifier.padding(padding)
-            )
-            SettingsPage.MEDIA -> MediaPage(
-                settings = settings,
-                cacheBytes = cacheBytes,
-                viewModel = viewModel,
-                onOpenArchive = onOpenArchive,
-                modifier = Modifier.padding(padding)
-            )
-            SettingsPage.ENERGY -> EnergyPage(
-                settings = settings,
-                battery = battery,
-                viewModel = viewModel,
-                modifier = Modifier.padding(padding)
-            )
-            SettingsPage.PROXY -> ProxyPage(
-                settings = settings,
-                viewModel = viewModel,
-                modifier = Modifier.padding(padding)
-            )
-            SettingsPage.AI -> AiPage(
-                settings = settings,
-                busy = busy,
-                viewModel = viewModel,
-                modifier = Modifier.padding(padding)
-            )
-            SettingsPage.PLUGINS -> PluginsPage(
-                plugins = plugins,
-                viewModel = viewModel,
-                modifier = Modifier.padding(padding)
-            )
-            SettingsPage.NOTIFICATIONS -> NotificationsPage(
-                settings = settings,
-                viewModel = viewModel,
-                modifier = Modifier.padding(padding)
-            )
+        AnimatedContent(
+            targetState = page,
+            transitionSpec = {
+                (fadeIn(tween(220)) +
+                    slideInHorizontally(tween(220)) { width -> width / 14 })
+                    .togetherWith(fadeOut(tween(120)))
+            },
+            label = "settings-page"
+        ) { currentPage ->
+            when (currentPage) {
+                SettingsPage.ROOT -> SettingsHome(
+                    settings = settings,
+                    enabledPlugins = plugins.count { it.enabled },
+                    onOpenPage = { page = it },
+                    onOpenEditor = onOpenEditor,
+                    onOpenArchive = onOpenArchive,
+                    onOpenHidden = onOpenHidden,
+                    onLock = onLock,
+                    onLogout = onLogout,
+                    modifier = Modifier.padding(padding)
+                )
+                SettingsPage.APPEARANCE -> AppearancePage(
+                    settings = settings,
+                    viewModel = viewModel,
+                    onOpenBubbles = { page = SettingsPage.BUBBLES },
+                    onOpenFonts = { page = SettingsPage.FONTS },
+                    onOpenEditor = onOpenEditor,
+                    modifier = Modifier.padding(padding)
+                )
+                SettingsPage.BUBBLES -> BubblesPage(
+                    settings = settings,
+                    viewModel = viewModel,
+                    modifier = Modifier.padding(padding)
+                )
+                SettingsPage.FONTS -> FontsPage(
+                    fonts = fonts,
+                    selectedFontId = settings.fontId,
+                    busy = busy,
+                    viewModel = viewModel,
+                    modifier = Modifier.padding(padding)
+                )
+                SettingsPage.PRIVACY -> PrivacyPage(
+                    settings = settings,
+                    viewModel = viewModel,
+                    onLock = onLock,
+                    modifier = Modifier.padding(padding)
+                )
+                SettingsPage.MEDIA -> MediaPage(
+                    settings = settings,
+                    cacheBytes = cacheBytes,
+                    viewModel = viewModel,
+                    onOpenArchive = onOpenArchive,
+                    modifier = Modifier.padding(padding)
+                )
+                SettingsPage.ENERGY -> EnergyPage(
+                    settings = settings,
+                    battery = battery,
+                    viewModel = viewModel,
+                    modifier = Modifier.padding(padding)
+                )
+                SettingsPage.PROXY -> ProxyPage(
+                    settings = settings,
+                    viewModel = viewModel,
+                    modifier = Modifier.padding(padding)
+                )
+                SettingsPage.AI -> AiPage(
+                    settings = settings,
+                    busy = busy,
+                    viewModel = viewModel,
+                    modifier = Modifier.padding(padding)
+                )
+                SettingsPage.PLUGINS -> PluginsPage(
+                    plugins = plugins,
+                    viewModel = viewModel,
+                    modifier = Modifier.padding(padding)
+                )
+                SettingsPage.NOTIFICATIONS -> NotificationsPage(
+                    settings = settings,
+                    viewModel = viewModel,
+                    modifier = Modifier.padding(padding)
+                )
+            }
         }
     }
 }

@@ -7,6 +7,11 @@ import android.media.MediaPlayer
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -87,9 +92,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -434,16 +441,25 @@ private fun Composer(
     onMic: () -> Unit
 ) {
     Surface(
-        tonalElevation = 3.dp,
-        color = MaterialTheme.colorScheme.surface
+        color = Color.Transparent,
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
+        Surface(
+            tonalElevation = 3.dp,
+            shadowElevation = 8.dp,
+            color = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(28.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .imePadding()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.Bottom
+                .padding(horizontal = 8.dp, vertical = 6.dp)
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
             IconButton(onClick = onAttach) {
                 Icon(Icons.Rounded.Add, contentDescription = "Вложение")
             }
@@ -489,6 +505,7 @@ private fun Composer(
                     )
                 }
             }
+        }
         }
     }
 }
@@ -554,15 +571,19 @@ private fun MessageBubble(
     val shape = bubbleShape(settings, message.isOutgoing)
     val contentColor = if (baseColor.luminance() > 0.52f) Color(0xFF0C1512) else Color.White
     val secondary = contentColor.copy(alpha = 0.62f)
+    val gradientEnd = lerp(
+        baseColor,
+        Color(settings.gradientEndColor),
+        if (message.isOutgoing) 0.65f else 0.10f
+    )
     val bubbleModifier = Modifier
         .widthIn(max = 330.dp)
+        .shadow(if (message.isOutgoing) 3.dp else 1.dp, shape, clip = false)
         .clip(shape)
         .then(
             if (settings.gradientEnabled) {
                 Modifier.background(
-                    Brush.linearGradient(
-                        listOf(baseColor, Color(settings.gradientEndColor))
-                    )
+                    Brush.linearGradient(listOf(baseColor, gradientEnd))
                 )
             } else {
                 Modifier.background(baseColor)
@@ -578,7 +599,7 @@ private fun MessageBubble(
             } else Modifier
         )
         .combinedClickable(onClick = {}, onLongClick = onLongPress)
-        .padding(horizontal = 11.dp, vertical = 7.dp)
+        .padding(horizontal = 12.dp, vertical = 8.dp)
 
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
@@ -602,7 +623,7 @@ private fun MessageBubble(
                     modifier = Modifier.padding(start = 4.dp, bottom = 2.dp)
                 )
             }
-            Column(bubbleModifier) {
+            Column(bubbleModifier.animateContentSize()) {
                 when (message.contentType) {
                     MessageContentType.PHOTO -> PhotoContent(message, contentColor)
                     MessageContentType.VIDEO -> VideoContent(message, contentColor)
@@ -771,12 +792,24 @@ private fun StatusIcon(status: MessageStatus, tint: Color) {
         MessageStatus.DELIVERED, MessageStatus.READ -> Icons.Rounded.DoneAll
         MessageStatus.FAILED -> Icons.Rounded.ErrorOutline
     }
-    Icon(
-        imageVector = icon,
-        contentDescription = status.name,
-        tint = if (status == MessageStatus.READ) MaterialTheme.colorScheme.primary else tint,
-        modifier = Modifier.size(14.dp)
-    )
+    AnimatedContent(
+        targetState = status,
+        transitionSpec = { fadeIn() togetherWith fadeOut() },
+        label = "message-status"
+    ) { current ->
+        Icon(
+            imageVector = when (current) {
+                MessageStatus.SENDING -> Icons.Rounded.Schedule
+                MessageStatus.SENT -> Icons.Rounded.Check
+                MessageStatus.DELIVERED, MessageStatus.READ -> Icons.Rounded.DoneAll
+                MessageStatus.FAILED -> Icons.Rounded.ErrorOutline
+            },
+            contentDescription = current.name,
+            tint = if (current == MessageStatus.READ) MaterialTheme.colorScheme.primary
+            else tint,
+            modifier = Modifier.size(14.dp)
+        )
+    }
 }
 
 @Composable

@@ -8,11 +8,11 @@ enum class AiProvider { DEEPSEEK, OPENAI }
 
 data class BubbleSettings(
     val incomingColor: Long = 0xFFFFFFFF,
-    val outgoingColor: Long = 0xFFD6F5EF,
-    val gradientEnabled: Boolean = false,
-    val gradientEndColor: Long = 0xFF12B8A6,
-    val cornerRadiusDp: Float = 18f,
+    val outgoingColor: Long = 0xFF12B8A6,
+    val gradientEnabled: Boolean = true,
+    val gradientEndColor: Long = 0xFF0B7A72,
+    val cornerRadiusDp: Float = 20f,
     val strokeWidthDp: Float = 0f,
-    val strokeColor: Long = 0x33000000,
-    val shape: BubbleShape = BubbleShape.ROUNDED
+    val strokeColor: Long = 0x33FFFFFF,
+    val shape: BubbleShape = BubbleShape.TAIL
 )

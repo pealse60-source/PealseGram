@@ -68,9 +68,23 @@ implementation("com.github.tdlib:tdlib:1.8.28")
 Maven Central (`org.drinkless:tdlib`) не используется. В `settings.gradle.kts`
 добавлен репозиторий `https://jitpack.io`, а также локальное зеркало
 `local-repo/` с теми же координатами — оно нужно, чтобы CI мог собрать APK,
-если JitPack недоступен. Нативная библиотека TDLib загружается в рантайме через
-`TdLibNativeGateway` (reflection + JNI); при её отсутствии приложение работает
-в Demo-режиме, полностью показывая UI и локальные функции.
+если JitPack недоступен.
+
+Нативная часть:
+
+- `app/src/main/cpp/tdjson_bridge.cpp` — JNI-прослойка, которая через `dlopen`
+  находит `libtdjson.so` и вызывает `td_json_client_create/send/receive/execute/destroy`;
+- `app/src/main/cpp/CMakeLists.txt` собирает `libpealsegram_tdjson.so`;
+- NDK 27 и CMake 3.22 настраиваются в `app/build.gradle.kts`, CI устанавливает
+  их перед сборкой;
+- `TdLibNativeGateway` работает с JNI-мостом напрямую. Если нативная библиотека
+  отсутствует, экран авторизации показывает понятную ошибку — Demo-режима нет.
+
+Для сборки без установленного NDK (только Kotlin-слой):
+
+```bash
+./gradlew assembleDebug -Ppealsegram.native=false
+```
 
 ## CI
 
