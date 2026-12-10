@@ -54,7 +54,7 @@ object ServiceLocator {
     }
 
     val chatRepository: ChatRepository by lazy {
-        ChatRepository(database.chatDao(), database.folderDao())
+        ChatRepository(database.chatDao(), database.folderDao(), database.messageDao())
     }
 
     val archiveRepository: ArchiveRepository by lazy {

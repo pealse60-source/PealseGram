@@ -2,6 +2,7 @@ package com.pealsegram.app.ui.main
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,6 +63,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -91,7 +95,15 @@ fun MainScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.background,
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.14f),
+                        MaterialTheme.colorScheme.background
+                    )
+                )
+            )
     ) {
         TopAppBar(
             title = {
@@ -171,6 +183,7 @@ fun MainScreen(
                 items(state.chats, key = { it.id }) { chat ->
                     SwipeableChatRow(
                         chat = chat,
+                        modifier = Modifier.animateItem(),
                         onClick = {
                             viewModel.openChat(chat.id)
                             onOpenChat(chat.id)
@@ -264,6 +277,7 @@ private fun folderIcon(name: String): ImageVector = when (name) {
 @Composable
 private fun SwipeableChatRow(
     chat: Chat,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onHide: () -> Unit,
     onMarkRead: () -> Unit
@@ -278,6 +292,7 @@ private fun SwipeableChatRow(
     )
     SwipeToDismissBox(
         state = dismissState,
+        modifier = modifier,
         enableDismissFromStartToEnd = false,
         backgroundContent = {
             Box(
@@ -319,20 +334,31 @@ private fun ChatRow(
     onHide: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(24.dp)
     Box {
-        Surface(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .shadow(if (chat.pinned) 3.dp else 1.dp, shape, clip = false)
+                .clip(shape)
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            Color(chat.accent).copy(alpha = if (chat.pinned) 0.22f else 0.10f),
+                            MaterialTheme.colorScheme.surface,
+                            MaterialTheme.colorScheme.surface
+                        )
+                    )
+                )
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                    shape = shape
+                )
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = { menuExpanded = true }
-                ),
-            shape = RoundedCornerShape(22.dp),
-            color = if (chat.pinned) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
-            } else {
-                MaterialTheme.colorScheme.surface
-            }
+                )
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
@@ -407,16 +433,24 @@ private fun ChatRow(
                         )
                         if (chat.unreadCount > 0) {
                             Spacer(Modifier.width(8.dp))
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primary
+                            Box(
+                                modifier = Modifier
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(
+                                                MaterialTheme.colorScheme.primary,
+                                                MaterialTheme.colorScheme.tertiary
+                                            )
+                                        ),
+                                        CircleShape
+                                    )
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
                             ) {
                                 Text(
                                     text = if (chat.unreadCount > 99) "99+" else "${chat.unreadCount}",
                                     color = MaterialTheme.colorScheme.onPrimary,
                                     style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                         }

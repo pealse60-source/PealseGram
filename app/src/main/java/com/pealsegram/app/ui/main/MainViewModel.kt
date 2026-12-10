@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pealsegram.app.data.ServiceLocator
+import com.pealsegram.app.data.repository.ChatRepository
 import com.pealsegram.app.data.settings.AppSettings
 import com.pealsegram.app.data.settings.SettingsRepository
 import com.pealsegram.app.data.telegram.ConnectionState
@@ -36,7 +37,8 @@ data class MainUiState(
 
 class MainViewModel(
     private val client: TelegramClient,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val chatRepository: ChatRepository
 ) : ViewModel() {
 
     private val selectedFolder = MutableStateFlow(0)
@@ -49,8 +51,8 @@ class MainViewModel(
     )
 
     private val base = combine(
-        client.chats,
-        client.folders,
+        chatRepository.observeChats(includeHidden = true),
+        chatRepository.observeFolders(),
         settingsRepository.settings
     ) { chats, folders, settings -> Base(chats, folders, settings) }
 
@@ -86,7 +88,10 @@ class MainViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainUiState())
 
     init {
-        viewModelScope.launch { runCatching { client.initialize() } }
+        viewModelScope.launch {
+            runCatching { chatRepository.seedPlaceholderChatsIfEmpty() }
+            runCatching { client.initialize() }
+        }
     }
 
     fun selectFolder(id: Int) {
@@ -128,7 +133,8 @@ class MainViewModel(
             initializer {
                 MainViewModel(
                     client = ServiceLocator.telegramClient,
-                    settingsRepository = ServiceLocator.settingsRepository
+                    settingsRepository = ServiceLocator.settingsRepository,
+                    chatRepository = ServiceLocator.chatRepository
                 )
             }
         }
