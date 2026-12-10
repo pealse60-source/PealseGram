@@ -12,7 +12,6 @@ import com.pealsegram.app.data.plugins.PluginManager
 import com.pealsegram.app.data.privacy.PrivacyManager
 import com.pealsegram.app.data.repository.ChatRepository
 import com.pealsegram.app.data.settings.SettingsRepository
-import com.pealsegram.app.data.telegram.DemoTelegramClient
 import com.pealsegram.app.data.telegram.TdLibNativeGateway
 import com.pealsegram.app.data.telegram.TdLibTelegramClient
 import com.pealsegram.app.data.telegram.TelegramClient
@@ -91,29 +90,19 @@ object ServiceLocator {
     }
 
     /**
-     * Prefers the native TDLib transport when a JNI bridge is bundled,
-     * otherwise falls back to the offline demo client.
+     * The only Telegram transport: native TDLib over the bundled JNI bridge.
+     * When the native library is missing, the client surfaces a clear error in
+     * the authorization UI instead of falling back to demo data.
      */
     val telegramClient: TelegramClient by lazy {
-        val gateway = TdLibNativeGateway()
-        if (gateway.isNativeAvailable) {
-            TdLibTelegramClient(
-                gateway = gateway,
-                settings = settingsRepository,
-                chatDao = database.chatDao(),
-                messageDao = database.messageDao(),
-                folderDao = database.folderDao(),
-                archiveDao = database.archiveDao()
-            )
-        } else {
-            DemoTelegramClient(
-                settings = settingsRepository,
-                chatDao = database.chatDao(),
-                messageDao = database.messageDao(),
-                folderDao = database.folderDao(),
-                archiveDao = database.archiveDao()
-            )
-        }
+        TdLibTelegramClient(
+            gateway = TdLibNativeGateway(),
+            settings = settingsRepository,
+            chatDao = database.chatDao(),
+            messageDao = database.messageDao(),
+            folderDao = database.folderDao(),
+            archiveDao = database.archiveDao()
+        )
     }
 
     private fun bootstrap() {

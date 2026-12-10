@@ -26,7 +26,6 @@ data class MainUiState(
     val selectedFolderId: Int = 0,
     val query: String = "",
     val connection: ConnectionState = ConnectionState.OFFLINE,
-    val isDemo: Boolean = false,
     val settings: AppSettings = AppSettings(),
     val loading: Boolean = true
 ) {
@@ -81,7 +80,6 @@ class MainViewModel(
             selectedFolderId = folderId,
             query = search,
             connection = connection,
-            isDemo = client.isDemo,
             settings = settings,
             loading = false
         )

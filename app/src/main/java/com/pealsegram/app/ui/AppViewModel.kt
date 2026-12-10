@@ -41,7 +41,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     val authState: StateFlow<AuthState> = client.authState
-    val isDemo: Boolean = client.isDemo
 
     private val fontPath = combine(
         settingsRepository.settings,

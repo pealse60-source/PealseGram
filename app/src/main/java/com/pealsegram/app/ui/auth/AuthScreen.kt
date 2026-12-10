@@ -54,7 +54,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pealsegram.app.data.telegram.AuthState
-import com.pealsegram.app.data.telegram.DemoCredentials
 import com.pealsegram.app.ui.theme.PealTeal
 import com.pealsegram.app.ui.theme.PealTealDeep
 
@@ -164,12 +163,14 @@ fun AuthScreen(
                             error = remoteError ?: ui.error,
                             flood = flood,
                             onPhoneChange = viewModel::onPhoneChange,
-                            onSubmit = viewModel::submitPhone
+                            onSubmit = viewModel::submitPhone,
+                            onRetry = viewModel::retryConnection
                         )
                         AuthStep.CODE -> CodeBody(
                             ui = ui,
                             phone = (state as? AuthState.WaitingCode)?.phone
                                 ?: ui.phone,
+                            codeLength = (state as? AuthState.WaitingCode)?.codeLength ?: 5,
                             error = remoteError ?: ui.error,
                             flood = flood,
                             onCodeChange = viewModel::onCodeChange,
@@ -191,8 +192,6 @@ fun AuthScreen(
             }
 
             Spacer(Modifier.height(20.dp))
-            DemoHint(step)
-            Spacer(Modifier.height(12.dp))
             Text(
                 text = "Продолжая, вы принимаете условия использования и политику конфиденциальности.",
                 style = MaterialTheme.typography.labelSmall,
@@ -211,7 +210,8 @@ private fun PhoneBody(
     error: String?,
     flood: Int,
     onPhoneChange: (String) -> Unit,
-    onSubmit: () -> Unit
+    onSubmit: () -> Unit,
+    onRetry: () -> Unit
 ) {
     Text("Ваш номер", style = MaterialTheme.typography.titleLarge)
     Text(
@@ -239,12 +239,18 @@ private fun PhoneBody(
         enabled = ui.phone.count(Char::isDigit) >= 8,
         onClick = onSubmit
     )
+    if (error != null) {
+        TextButton(onClick = onRetry, enabled = !ui.isLoading) {
+            Text("Повторить подключение к Telegram")
+        }
+    }
 }
 
 @Composable
 private fun CodeBody(
     ui: AuthUiState,
     phone: String,
+    codeLength: Int,
     error: String?,
     flood: Int,
     onCodeChange: (String) -> Unit,
@@ -264,7 +270,7 @@ private fun CodeBody(
         onValueChange = onCodeChange,
         modifier = Modifier.fillMaxWidth(),
         label = { Text("Код из Telegram") },
-        placeholder = { Text("12345") },
+        placeholder = { Text("•".repeat(codeLength.coerceIn(4, 8))) },
         leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
         singleLine = true,
@@ -281,7 +287,7 @@ private fun CodeBody(
     PrimaryButton(
         text = "Подтвердить",
         loading = ui.isLoading,
-        enabled = ui.code.length >= 4,
+        enabled = ui.code.length >= codeLength.coerceIn(4, 8),
         onClick = onSubmit
     )
 }
@@ -384,39 +390,6 @@ private fun PrimaryButton(
             Spacer(Modifier.width(8.dp))
             Icon(Icons.Rounded.ArrowForward, contentDescription = null)
         }
-    }
-}
-
-@Composable
-private fun DemoHint(step: AuthStep) {
-    val text = when (step) {
-        AuthStep.CODE -> "Demo-режим: код ${DemoCredentials.CODE}"
-        AuthStep.PASSWORD -> "Demo-режим: пароль ${DemoCredentials.PASSWORD}"
-        else -> "Demo-режим: любой номер. Код ${DemoCredentials.CODE}. " +
-            "Номер, оканчивающийся на 7, запросит 2FA."
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f),
-                RoundedCornerShape(14.dp)
-            )
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            Icons.Rounded.Shield,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onTertiaryContainer,
-            modifier = Modifier.size(18.dp)
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onTertiaryContainer
-        )
     }
 }
 

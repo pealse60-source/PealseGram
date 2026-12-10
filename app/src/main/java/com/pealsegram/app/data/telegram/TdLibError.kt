@@ -58,7 +58,8 @@ object TdErrorMapper {
         TdErrorKind.NETWORK -> "Нет соединения с Telegram. Проверьте сеть."
         TdErrorKind.PROXY -> "Прокси недоступен. Проверьте настройки соединения."
         TdErrorKind.UNAUTHORIZED -> "Сессия истекла. Войдите снова."
-        TdErrorKind.NATIVE_UNAVAILABLE -> "TDLib недоступна. Приложение работает в Demo-режиме."
+        TdErrorKind.NATIVE_UNAVAILABLE ->
+            "Нативная TDLib не загружена. Переустановите APK или проверьте сборку."
         TdErrorKind.UNKNOWN -> error.message.ifBlank { "Неизвестная ошибка входа." }
     }
 }

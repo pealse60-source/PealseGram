@@ -48,7 +48,6 @@ interface TelegramClient {
     val chats: StateFlow<List<Chat>>
     val folders: StateFlow<List<Folder>>
     val connection: StateFlow<ConnectionState>
-    val isDemo: Boolean
 
     suspend fun initialize()
     suspend fun submitPhone(phone: String)

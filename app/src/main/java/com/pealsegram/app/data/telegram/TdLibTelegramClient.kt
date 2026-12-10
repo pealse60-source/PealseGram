@@ -52,8 +52,6 @@ class TdLibTelegramClient(
     private val _connection = MutableStateFlow(ConnectionState.OFFLINE)
     override val connection: StateFlow<ConnectionState> = _connection.asStateFlow()
 
-    override val isDemo: Boolean = false
-
     override val chats: StateFlow<List<Chat>> = chatDao.observeAll()
         .map { list -> list.map { it.toDomain() } }
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
@@ -63,22 +61,31 @@ class TdLibTelegramClient(
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     private val phone = MutableStateFlow("")
+    @Volatile
+    private var initialized = false
 
     override suspend fun initialize() {
+        if (initialized) return
         if (!gateway.isNativeAvailable) {
             _authState.value = AuthState.WaitingPhone(
-                error = "Нативная TDLib не подключена к APK. Доступен Demo-режим."
+                error = "Не удалось загрузить нативную TDLib. " +
+                    "Проверьте, что APK собран с JitPack-артефактом tdlib."
             )
             return
         }
         _connection.value = ConnectionState.CONNECTING
         gateway.start()
+        if (!gateway.isNativeAvailable) {
+            _authState.value = AuthState.WaitingPhone(
+                error = "TDLib не запустилась. Попробуйте повторить подключение."
+            )
+            return
+        }
+        initialized = true
         scope.launch {
             gateway.updates.collect { update -> runCatching { handleUpdate(update) } }
         }
         sendRaw(JSONObject().put("@type", "getAuthorizationState"))
-        val saved = settings.current()
-        if (saved.sessionActive) _authState.value = AuthState.Ready
     }
 
     private suspend fun sendRaw(payload: JSONObject): JSONObject? {
@@ -165,7 +172,13 @@ class TdLibTelegramClient(
                 _authState.value = AuthState.WaitingPhone()
             }
             "authorizationStateWaitCode" -> {
-                _authState.value = AuthState.WaitingCode(phone = phone.value)
+                val codeLength = state.optJSONObject("code_info")
+                    ?.optInt("code_length", 5)
+                    ?.takeIf { it in 4..8 } ?: 5
+                _authState.value = AuthState.WaitingCode(
+                    phone = phone.value,
+                    codeLength = codeLength
+                )
             }
             "authorizationStateWaitPassword" -> {
                 _authState.value = AuthState.WaitingPassword(
@@ -181,6 +194,7 @@ class TdLibTelegramClient(
             "authorizationStateClosed" -> {
                 settings.clearSession()
                 _authState.value = AuthState.LoggedOut()
+                initialized = false
             }
         }
     }
