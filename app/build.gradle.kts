@@ -37,8 +37,10 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // R8 keeps the APK small while explicit keep rules protect the
+            // reflective TDLib bridge, Room, Firebase and Glance entry points.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

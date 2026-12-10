@@ -1,55 +1,22 @@
 package com.pealsegram.app
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import com.pealsegram.app.ui.theme.PealseGramTheme
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.pealsegram.app.data.ServiceLocator
+import com.pealsegram.app.ui.AppViewModel
+import com.pealsegram.app.ui.PealseGramRoot
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ServiceLocator.init(applicationContext)
         enableEdgeToEdge()
         setContent {
-            PealseGramTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
-                    WelcomePlaceholder(Modifier.padding(padding))
-                }
-            }
+            val appViewModel: AppViewModel = viewModel(factory = AppViewModel.Factory)
+            PealseGramRoot(appViewModel)
         }
-    }
-}
-
-@Composable
-private fun WelcomePlaceholder(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.fillMaxSize().padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = "PealseGram",
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Text(
-            text = "Fast, private and fully customisable Telegram client.\nProject skeleton is ready.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 12.dp)
-        )
     }
 }
