@@ -7,7 +7,7 @@ PealseGram — приватный, быстрый и полностью наст
 
 - Kotlin 2.0.21, Jetpack Compose (Material 3), Compose BOM 2024.12.01
 - AGP 8.7.3, Gradle 8.9, JDK 17, minSdk 26 / targetSdk 35
-- TDLib 1.8.28 через JitPack (`com.github.tdlib:tdlib`)
+- TDLib 1.8.65: готовые `libtdjson.so` скачиваются Gradle-задачей и упаковываются в APK
 - Room (кэш сообщений, чатов, пользователей, папок, архива)
 - DataStore Preferences (все пользовательские настройки)
 - Navigation Compose, WorkManager, Glance (виджет), BiometricPrompt, FCM
@@ -59,16 +59,30 @@ Release-сборка подписывается CI-ключом (`debug.keystore
 
 ## TDLib
 
-По требованию проекта TDLib подключается только через JitPack:
+Готовых нативных бинарников TDLib нет ни в Maven Central, ни в JitPack:
+координата `com.github.tdlib:tdlib` не публикуется, а старый `local-repo/`
+содержал пустой compile-stub без `.so`. Поэтому `app/build.gradle.kts` сам
+скачивает проверенный prebuilt-релиз
+[up9cloud/android-libtdjson](https://github.com/up9cloud/android-libtdjson)
+версии 1.8.65 и распаковывает `libtdjson.so` в сгенерированную папку `jniLibs`.
 
-```kotlin
-implementation("com.github.tdlib:tdlib:1.8.28")
+По умолчанию упаковывается только `arm64-v8a`. Другие ABI можно включить так:
+
+```bash
+./gradlew assembleDebug -Ppealsegram.abis=arm64-v8a,armeabi-v7a
 ```
 
-Maven Central (`org.drinkless:tdlib`) не используется. В `settings.gradle.kts`
-добавлен репозиторий `https://jitpack.io`, а также локальное зеркало
-`local-repo/` с теми же координатами — оно нужно, чтобы CI мог собрать APK,
-если JitPack недоступен.
+Скачанный архив кэшируется в `.gradle/tdlib-native/` (не попадает в git),
+поэтому повторные сборки не требуют сети. Для полностью офлайн-сборки можно
+заранее положить файл туда вручную или указать своё зеркало:
+
+```bash
+./gradlew assembleDebug -Ppealsegram.tdlib.url=https://example.com/jniLibs.tar.gz
+```
+
+В `android.packaging.jniLibs` включён `useLegacyPackaging = true`: при установке
+`.so` извлекаются на диск, и JNI-прослойка находит `libtdjson.so` через
+`dlopen("libtdjson.so")`.
 
 Нативная часть:
 
@@ -78,7 +92,8 @@ Maven Central (`org.drinkless:tdlib`) не используется. В `setting
 - NDK 27 и CMake 3.22 настраиваются в `app/build.gradle.kts`, CI устанавливает
   их перед сборкой;
 - `TdLibNativeGateway` работает с JNI-мостом напрямую. Если нативная библиотека
-  отсутствует, экран авторизации показывает понятную ошибку — Demo-режима нет.
+  отсутствует, экран авторизации показывает красный текст ошибки под полем
+  ввода; Demo-режима нет.
 
 Для сборки без установленного NDK (только Kotlin-слой):
 

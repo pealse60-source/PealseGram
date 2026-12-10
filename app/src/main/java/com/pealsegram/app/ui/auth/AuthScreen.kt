@@ -1,7 +1,6 @@
 package com.pealsegram.app.ui.auth
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -52,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -245,9 +245,21 @@ private fun PhoneBody(
         leadingIcon = { Icon(Icons.Rounded.Phone, contentDescription = null) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
         singleLine = true,
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(16.dp),
+        isError = error != null,
+        supportingText = if (error != null) {
+            {
+                Text(
+                    text = error,
+                    color = Color.Red,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        } else {
+            null
+        }
     )
-    ErrorBlock(error, flood)
+    FloodWaitHint(flood)
     Spacer(Modifier.height(16.dp))
     PrimaryButton(
         text = "Продолжить",
@@ -290,9 +302,21 @@ private fun CodeBody(
         leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
         singleLine = true,
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(16.dp),
+        isError = error != null,
+        supportingText = if (error != null) {
+            {
+                Text(
+                    text = error,
+                    color = Color.Red,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        } else {
+            null
+        }
     )
-    ErrorBlock(error, flood)
+    FloodWaitHint(flood)
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween
@@ -343,9 +367,20 @@ private fun PasswordBody(
         else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         singleLine = true,
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(16.dp),
+        isError = error != null,
+        supportingText = if (error != null) {
+            {
+                Text(
+                    text = error,
+                    color = Color.Red,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        } else {
+            null
+        }
     )
-    ErrorBlock(error, 0)
     Spacer(Modifier.height(16.dp))
     PrimaryButton(
         text = "Войти",
@@ -359,25 +394,16 @@ private fun PasswordBody(
 }
 
 @Composable
-private fun ErrorBlock(error: String?, flood: Int) {
-    AnimatedVisibility(visible = error != null || flood > 0) {
-        Column(Modifier.padding(top = 10.dp)) {
-            if (error != null) {
-                Text(
-                    text = error,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-            if (flood > 0) {
-                Text(
-                    text = "Повторите попытку через $flood с.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.tertiary
-                )
-            }
-        }
-    }
+private fun FloodWaitHint(flood: Int) {
+    if (flood <= 0) return
+    Text(
+        text = "Повторите попытку через $flood с.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.tertiary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+    )
 }
 
 @Composable

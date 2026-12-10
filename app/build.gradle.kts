@@ -1,8 +1,95 @@
+import java.net.URI
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import org.gradle.api.tasks.Copy
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+}
+
+// --- Native TDLib (libtdjson.so) -------------------------------------------
+//
+// There is no Maven/JitPack artifact that actually ships TDLib's native JSON
+// library: com.github.tdlib:tdlib is not published and the old local-repo stub
+// contained only an empty jar. Gradle therefore downloads a pinned, CI-built
+// release with real libtdjson.so binaries and unpacks the selected ABIs into a
+// generated jniLibs directory that AGP packages into the APK.
+//
+// Override the cache location or ABI list when needed:
+//   ./gradlew assembleDebug -Ppealsegram.abis=arm64-v8a,armeabi-v7a
+val tdlibNativesVersion = libs.versions.tdlib.get()
+val tdlibNativesUrl = providers.gradleProperty("pealsegram.tdlib.url").getOrElse(
+    "https://github.com/up9cloud/android-libtdjson/releases/download/" +
+        "v$tdlibNativesVersion/jniLibs.tar.gz"
+)
+val tdlibNativesArchive = rootProject.layout.projectDirectory
+    .dir(".gradle/tdlib-native")
+    .file("jniLibs-$tdlibNativesVersion.tar.gz")
+val tdlibNativesDir = layout.buildDirectory.dir("generated/tdlib/jniLibs")
+val tdlibAbis = providers.gradleProperty("pealsegram.abis")
+    .map { value -> value.split(',').map(String::trim).filter(String::isNotEmpty) }
+    .getOrElse(listOf("arm64-v8a"))
+
+// The JNI shim is built with CMake unless explicitly disabled.
+val nativeEnabled = providers.gradleProperty("pealsegram.native")
+    .map(String::toBoolean)
+    .getOrElse(true)
+
+val downloadTdlibNatives by tasks.registering {
+    group = "tdlib"
+    description = "Downloads prebuilt TDLib libtdjson.so binaries."
+    inputs.property("url", tdlibNativesUrl)
+    outputs.file(tdlibNativesArchive)
+    outputs.upToDateWhen {
+        tdlibNativesArchive.asFile.exists() && tdlibNativesArchive.asFile.length() > 1_000_000L
+    }
+    doLast {
+        val archive = tdlibNativesArchive.asFile
+        archive.parentFile.mkdirs()
+        val partial = archive.resolveSibling("${archive.name}.part")
+        val connection = URI(tdlibNativesUrl).toURL().openConnection().apply {
+            connectTimeout = 30_000
+            readTimeout = 180_000
+            setRequestProperty("User-Agent", "PealseGram-Gradle")
+        }
+        connection.getInputStream().use { input ->
+            partial.outputStream().use { output -> input.copyTo(output) }
+        }
+        runCatching {
+            Files.move(
+                partial.toPath(),
+                archive.toPath(),
+                StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE
+            )
+        }.onFailure {
+            Files.move(partial.toPath(), archive.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+}
+
+val extractTdlibNatives by tasks.registering(Copy::class) {
+    group = "tdlib"
+    description = "Unpacks TDLib libtdjson.so for the selected ABIs."
+    dependsOn(downloadTdlibNatives)
+    from(tarTree(resources.gzip(tdlibNativesArchive.asFile))) {
+        tdlibAbis.forEach { abi -> include("jniLibs/$abi/**") }
+        eachFile { path = path.removePrefix("jniLibs/") }
+        includeEmptyDirs = false
+    }
+    into(tdlibNativesDir)
+    doLast {
+        tdlibAbis.forEach { abi ->
+            val library = tdlibNativesDir.get().asFile.resolve("$abi/libtdjson.so")
+            check(library.isFile && library.length() > 1_000_000L) {
+                "TDLib natives are missing for $abi: ${library.absolutePath}. " +
+                    "Check pealsegram.tdlib.url and the selected pealsegram.abis."
+            }
+        }
+    }
 }
 
 android {
@@ -12,9 +99,6 @@ android {
     // The JNI bridge is compiled with CMake. It is enabled by default so CI and
     // release builds always contain libpealsegram_tdjson.so. Developers without
     // an NDK can pass -Ppealsegram.native=false to compile the Kotlin layer only.
-    val nativeEnabled = providers.gradleProperty("pealsegram.native")
-        .map(String::toBoolean)
-        .getOrElse(true)
     if (nativeEnabled) {
         ndkVersion = libs.versions.ndk.get()
     }
@@ -28,6 +112,11 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
+
+        ndk {
+            // Match the ABIs that Gradle unpacks from the TDLib release.
+            abiFilters += tdlibAbis
+        }
 
         if (nativeEnabled) {
             externalNativeBuild {
@@ -92,7 +181,21 @@ android {
         buildConfig = true
     }
 
+    sourceSets {
+        getByName("main") {
+            // libtdjson.so (and any other TDLib natives) come from the
+            // downloadTdlibNatives/extractTdlibNatives tasks above.
+            jniLibs.srcDir(tdlibNativesDir)
+        }
+    }
+
     packaging {
+        jniLibs {
+            // Extract .so files from the APK at install time. The JNI shim
+            // loads libtdjson.so by name with dlopen(), which only resolves
+            // reliably when the native library sits on the filesystem.
+            useLegacyPackaging = true
+        }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
@@ -100,6 +203,14 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+    }
+}
+
+// Make sure the native libraries exist before AGP merges jniLibs and builds
+// the APK. Kotlin-only builds (-Ppealsegram.native=false) skip the download.
+if (nativeEnabled) {
+    tasks.named("preBuild") {
+        dependsOn(extractTdlibNatives)
     }
 }
 
@@ -135,8 +246,8 @@ dependencies {
     implementation(libs.androidx.security.crypto)
     implementation(libs.firebase.messaging)
 
-    // TDLib per project requirement: JitPack, never Maven Central.
-    implementation(libs.tdlib)
+    // TDLib's native libtdjson.so is fetched and packaged by the Gradle tasks
+    // at the top of this file; no Maven artifact ships those binaries.
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

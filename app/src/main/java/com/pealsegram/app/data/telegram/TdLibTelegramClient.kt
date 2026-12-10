@@ -70,8 +70,9 @@ class TdLibTelegramClient(
         if (initialized) return
         if (!gateway.isNativeAvailable) {
             _authState.value = AuthState.WaitingPhone(
-                error = "Не удалось загрузить нативную TDLib. " +
-                    "Проверьте, что APK собран с JitPack-артефактом tdlib."
+                error = "Не удалось загрузить нативную TDLib: в APK нет " +
+                    "libtdjson.so для arm64-v8a. Переустановите сборку " +
+                    "с нативными библиотеками."
             )
             return
         }
