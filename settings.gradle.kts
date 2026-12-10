@@ -18,7 +18,10 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         // TDLib is distributed through JitPack, not Maven Central.
-        maven { url = uri("https://jitpack.io") }
+        maven {
+            url = uri("https://jitpack.io")
+            content { includeGroup("com.github.tdlib") }
+        }
         // Deterministic offline mirror for the exact same coordinates
         // (com.github.tdlib:tdlib). JitPack builds can be unavailable, and the
         // native JNI library is loaded reflectively at runtime, so a compile-only

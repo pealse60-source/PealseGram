@@ -9,6 +9,16 @@ android {
     namespace = "com.pealsegram.app"
     compileSdk = 35
 
+    // The JNI bridge is compiled with CMake. It is enabled by default so CI and
+    // release builds always contain libpealsegram_tdjson.so. Developers without
+    // an NDK can pass -Ppealsegram.native=false to compile the Kotlin layer only.
+    val nativeEnabled = providers.gradleProperty("pealsegram.native")
+        .map(String::toBoolean)
+        .getOrElse(true)
+    if (nativeEnabled) {
+        ndkVersion = libs.versions.ndk.get()
+    }
+
     defaultConfig {
         applicationId = "com.pealsegram.app"
         minSdk = 26
@@ -18,6 +28,24 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
+
+        if (nativeEnabled) {
+            externalNativeBuild {
+                cmake {
+                    cppFlags += listOf("-std=c++17", "-fexceptions", "-frtti")
+                    arguments += listOf("-DANDROID_STL=c++_shared")
+                }
+            }
+        }
+    }
+
+    if (nativeEnabled) {
+        externalNativeBuild {
+            cmake {
+                path = file("src/main/cpp/CMakeLists.txt")
+                version = libs.versions.cmake.get()
+            }
+        }
     }
 
     signingConfigs {
@@ -108,7 +136,7 @@ dependencies {
     implementation(libs.firebase.messaging)
 
     // TDLib per project requirement: JitPack, never Maven Central.
-    implementation("com.github.tdlib:tdlib:1.8.28")
+    implementation(libs.tdlib)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

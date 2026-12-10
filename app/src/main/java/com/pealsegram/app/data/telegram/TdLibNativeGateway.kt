@@ -1,6 +1,7 @@
 package com.pealsegram.app.data.telegram
 
 import android.util.Log
+import com.pealsegram.tdjson.TdJsonBridge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -11,15 +12,15 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.lang.reflect.Method
 
 /**
- * Reflective TDLib transport.
+ * Native TDLib transport.
  *
- * The APK never links TDLib classes at compile time, which keeps the JitPack
- * dependency declaration isolated. If a JSON bridge is present
- * (`com.pealsegram.tdjson.TdJsonBridge`) it is used; otherwise
- * [isNativeAvailable] is false and the app switches to the demo client.
+ * Kotlin talks to `libtdjson` through [TdJsonBridge], a small JNI shim built by
+ * CMake. The shim is always compiled into the APK; the TDLib shared library is
+ * bundled by the JitPack artifact. When the library is missing the gateway
+ * reports [isNativeAvailable] = false and the UI shows an actionable error
+ * instead of silently switching to demo data.
  */
 class TdLibNativeGateway : TdLibGateway {
 
@@ -27,57 +28,47 @@ class TdLibNativeGateway : TdLibGateway {
     private val _updates = MutableSharedFlow<String>(extraBufferCapacity = 256)
     override val updates = _updates.asSharedFlow()
 
-    private var bridge: Any? = null
+    private val bridge = TdJsonBridge()
     private var clientId: Long = 0L
-    private var sendMethod: Method? = null
-    private var receiveMethod: Method? = null
     private var pollJob: Job? = null
     private var failed = false
 
-    private val bridgeClass: Class<*>? = runCatching {
-        Class.forName("com.pealsegram.tdjson.TdJsonBridge")
-    }.getOrNull()
-
     override val isNativeAvailable: Boolean
-        get() = bridgeClass != null && !failed
+        get() = !failed && TdJsonBridge.isAvailable()
 
     override suspend fun start() = withContext(Dispatchers.IO) {
-        if (!isNativeAvailable) {
-            Log.i(TAG, "Native TDLib bridge is not bundled; demo mode will be used")
+        if (clientId != 0L || failed) return@withContext
+        if (!TdJsonBridge.isAvailable()) {
+            failed = true
+            Log.e(TAG, "TDLib is not bundled; native transport is unavailable")
             return@withContext
         }
         runCatching {
-            val instance = bridgeClass!!.getDeclaredConstructor().newInstance()
-            bridge = instance
-            clientId = instance.javaClass.getMethod("create").invoke(instance) as Long
-            sendMethod = instance.javaClass.getMethod(
-                "send", Long::class.javaPrimitiveType, String::class.java
-            )
-            receiveMethod = instance.javaClass.getMethod(
-                "receive", Long::class.javaPrimitiveType, Double::class.javaPrimitiveType
-            )
+            clientId = bridge.create()
+            if (clientId == 0L) {
+                failed = true
+                Log.e(TAG, "td_json_client_create returned a null client")
+                return@withContext
+            }
             startPolling()
         }.onFailure {
             failed = true
-            Log.e(TAG, "Unable to start native TDLib bridge", it)
+            Log.e(TAG, "Unable to start native TDLib", it)
         }
     }
 
     private fun startPolling() {
         pollJob?.cancel()
         pollJob = scope.launch {
-            while (isActive) {
-                val json = runCatching {
-                    receiveMethod?.invoke(bridge, clientId, 0.5) as? String
-                }.getOrNull()
-                if (json.isNullOrBlank()) delay(80) else _updates.emit(json)
+            while (isActive && clientId != 0L) {
+                val json = runCatching { bridge.receive(clientId, 0.5) }.getOrNull()
+                if (json.isNullOrBlank()) delay(40) else _updates.emit(json)
             }
         }
     }
 
     override suspend fun send(json: String): TdResponse = withContext(Dispatchers.IO) {
-        val method = sendMethod
-        if (method == null || bridge == null) {
+        if (clientId == 0L) {
             return@withContext TdResponse(
                 ok = false,
                 code = 0,
@@ -85,12 +76,8 @@ class TdLibNativeGateway : TdLibGateway {
             )
         }
         runCatching {
-            val result = method.invoke(bridge, clientId, json) as? String
-            if (result.isNullOrBlank()) {
-                TdResponse(ok = true)
-            } else {
-                TdResponse(ok = true, json = result)
-            }
+            bridge.send(clientId, json)
+            TdResponse(ok = true)
         }.getOrElse {
             failed = true
             TdResponse(ok = false, code = -1, message = it.message)
@@ -99,11 +86,11 @@ class TdLibNativeGateway : TdLibGateway {
 
     override fun close() {
         pollJob?.cancel()
-        runCatching {
-            bridge?.javaClass?.getMethod("close", Long::class.javaPrimitiveType)
-                ?.invoke(bridge, clientId)
+        pollJob = null
+        if (clientId != 0L) {
+            runCatching { bridge.close(clientId) }
+            clientId = 0L
         }
-        bridge = null
     }
 
     private companion object {
