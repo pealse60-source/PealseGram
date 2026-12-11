@@ -26,7 +26,14 @@ fun ChatEntity.toDomain(): Chat = Chat(
     muted = muted,
     hidden = hidden,
     accent = accent,
-    folderIds = folderIdsCsv.split(',').mapNotNull { it.trim().toIntOrNull() }.toSet()
+    folderIds = folderIdsCsv.split(',').mapNotNull { it.trim().toIntOrNull() }.toSet(),
+    avatarUrl = avatarUrl,
+    lastMessageOutgoing = lastMessageOutgoing,
+    lastMessageStatus = lastMessageStatus?.let {
+        runCatching { MessageStatus.valueOf(it) }.getOrNull()
+    },
+    lastMessageType = runCatching { MessageContentType.valueOf(lastMessageType) }
+        .getOrDefault(MessageContentType.TEXT)
 )
 
 fun Chat.toEntity(updatedAt: Long = System.currentTimeMillis()): ChatEntity = ChatEntity(
@@ -41,7 +48,11 @@ fun Chat.toEntity(updatedAt: Long = System.currentTimeMillis()): ChatEntity = Ch
     hidden = hidden,
     accent = accent,
     folderIdsCsv = folderIds.sorted().joinToString(","),
-    updatedAt = updatedAt
+    updatedAt = updatedAt,
+    avatarUrl = avatarUrl,
+    lastMessageOutgoing = lastMessageOutgoing,
+    lastMessageStatus = lastMessageStatus?.name,
+    lastMessageType = lastMessageType.name
 )
 
 fun MessageEntity.toDomain(): Message = Message(

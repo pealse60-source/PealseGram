@@ -32,7 +32,7 @@ import com.pealsegram.app.data.local.entity.UserEntity
         FontEntity::class,
         LayoutEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class PealseGramDatabase : RoomDatabase() {

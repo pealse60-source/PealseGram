@@ -29,7 +29,12 @@ data class ChatEntity(
     val hidden: Boolean,
     val accent: Long,
     val folderIdsCsv: String,
-    val updatedAt: Long
+    val updatedAt: Long,
+    /** Remote avatar URL used by Coil; null falls back to gradient initials. */
+    val avatarUrl: String? = null,
+    val lastMessageOutgoing: Boolean = false,
+    val lastMessageStatus: String? = null,
+    val lastMessageType: String = "TEXT"
 )
 
 @Entity(tableName = "messages", indices = [Index("chatId"), Index("timestamp")])

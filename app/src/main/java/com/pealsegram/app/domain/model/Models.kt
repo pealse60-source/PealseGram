@@ -40,7 +40,11 @@ data class Chat(
     val muted: Boolean = false,
     val folderIds: Set<Int> = emptySet(),
     val hidden: Boolean = false,
-    val accent: Long = 0xFF12B8A6
+    val accent: Long = 0xFF12B8A6,
+    val avatarUrl: String? = null,
+    val lastMessageOutgoing: Boolean = false,
+    val lastMessageStatus: MessageStatus? = null,
+    val lastMessageType: MessageContentType = MessageContentType.TEXT
 ) {
     val initials: String
         get() = title.split(' ')

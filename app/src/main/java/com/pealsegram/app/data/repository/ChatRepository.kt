@@ -43,98 +43,163 @@ class ChatRepository(
         chatDao.getAll().map { it.toDomain() }
 
     /**
-     * Seeds a small local chat list into Room the first time the app opens.
-     * These are honest placeholders for the main screen until TDLib delivers
-     * the real dialog list; they use negative ids so they can never collide
-     * with Telegram's positive ids.
+     * Seeds a small, fully local demo dataset the first time the app opens.
+     * Real TDLib traffic is disabled until api_id/api_hash are configured, so
+     * every screen can be developed and reviewed against these five chats.
+     *
+     * The ids are negative on purpose: Telegram chat ids are positive, so demo
+     * rows can never collide with ids delivered by TDLib later.
      */
-    suspend fun seedPlaceholderChatsIfEmpty() {
+    suspend fun seedDemoDataIfEmpty() {
         if (chatDao.getAll().isNotEmpty()) return
         val now = System.currentTimeMillis()
         val chats = listOf(
             Chat(
-                id = PLACEHOLDER_SAVED,
-                title = "PealseGram",
-                type = ChatType.SAVED,
-                lastMessage = "Добро пожаловать! Чаты Telegram появятся здесь после синхронизации.",
-                lastMessageTime = now - 2 * 60_000,
-                unreadCount = 1,
+                id = DEMO_ALICE,
+                title = "Алиса",
+                type = ChatType.PRIVATE,
+                lastMessage = "Созвонимся в 19:00?",
+                lastMessageTime = now - 3 * 60_000,
+                unreadCount = 2,
                 pinned = true,
-                accent = 0xFF0B7A72
+                accent = 0xFFE91E63,
+                avatarUrl = "https://i.pravatar.cc/300?img=47",
+                folderIds = setOf(FOLDER_PERSONAL)
             ),
             Chat(
-                id = PLACEHOLDER_TEAM,
+                id = DEMO_TEAM,
                 title = "Команда PealseGram",
                 type = ChatType.GROUP,
-                lastMessage = "Сборка с нативной TDLib готова к проверке",
-                lastMessageTime = now - 34 * 60_000,
-                unreadCount = 3,
-                accent = 0xFF3F51B5
+                lastMessage = "Сборка готова 🚀",
+                lastMessageTime = now - 18 * 60_000,
+                unreadCount = 4,
+                accent = 0xFF3F51B5,
+                avatarUrl = "https://picsum.photos/seed/pealse-team/300",
+                folderIds = setOf(FOLDER_GROUPS),
+                lastMessageOutgoing = true,
+                lastMessageStatus = MessageStatus.READ
             ),
             Chat(
-                id = PLACEHOLDER_TIPS,
+                id = DEMO_SASHA,
+                title = "Саша",
+                type = ChatType.PRIVATE,
+                lastMessage = "📷 Фото",
+                lastMessageTime = now - 55 * 60_000,
+                unreadCount = 0,
+                accent = 0xFF009688,
+                avatarUrl = "https://i.pravatar.cc/300?img=12",
+                folderIds = setOf(FOLDER_PERSONAL),
+                lastMessageOutgoing = true,
+                lastMessageStatus = MessageStatus.READ,
+                lastMessageType = MessageContentType.PHOTO
+            ),
+            Chat(
+                id = DEMO_TIPS,
                 title = "Telegram Tips",
                 type = ChatType.CHANNEL,
-                lastMessage = "Как работают папки и фильтры чатов",
-                lastMessageTime = now - 3 * 60 * 60_000,
+                lastMessage = "🎨 Стикер",
+                lastMessageTime = now - 5 * 60 * 60_000,
                 unreadCount = 0,
                 muted = true,
-                accent = 0xFF2196F3
+                accent = 0xFF2196F3,
+                avatarUrl = "https://picsum.photos/seed/telegram-tips/300",
+                folderIds = setOf(FOLDER_CHANNELS),
+                lastMessageType = MessageContentType.STICKER
             ),
             Chat(
-                id = PLACEHOLDER_ANDROID,
-                title = "Android · Compose",
-                type = ChatType.CHANNEL,
-                lastMessage = "Material 3, анимации и плавные списки",
+                id = DEMO_WORK,
+                title = "Работа",
+                type = ChatType.GROUP,
+                lastMessage = "Отправил документы",
                 lastMessageTime = now - 26 * 60 * 60_000,
                 unreadCount = 0,
-                accent = 0xFF009688
+                accent = 0xFFFF7043,
+                avatarUrl = "https://i.pravatar.cc/300?img=33",
+                folderIds = setOf(FOLDER_GROUPS),
+                lastMessageOutgoing = true,
+                lastMessageStatus = MessageStatus.SENT
             )
         )
         chatDao.upsertAll(chats.map { it.toEntity() })
         folderDao.upsertAll(
             listOf(
-                Folder(id = 1, title = "Все", icon = "Inbox", isDefault = true),
-                Folder(id = 2, title = "Личные", icon = "Person")
+                Folder(id = FOLDER_ALL, title = "Все", icon = "Inbox", isDefault = true),
+                Folder(id = FOLDER_PERSONAL, title = "Личные", icon = "Person"),
+                Folder(id = FOLDER_GROUPS, title = "Группы", icon = "Group"),
+                Folder(id = FOLDER_CHANNELS, title = "Каналы", icon = "Campaign")
             ).map { it.toEntity() }
         )
         messageDao.upsertAll(
             listOf(
-                placeholderMessage(
-                    PLACEHOLDER_SAVED,
-                    "Это локальная заглушка списка чатов. После входа TDLib " +
-                        "синхронизирует ваши диалоги.",
-                    now - 2 * 60_000
+                // Алиса — обычная текстовая переписка.
+                demoMessage(DEMO_ALICE, 1, "Алиса", "Привет! Ты уже видел новый дизайн PealseGram?", now - 42 * 60_000),
+                demoMessage(DEMO_ALICE, 2, "Вы", "Да, пузыри и анимации выглядят отлично", now - 39 * 60_000, outgoing = true, status = MessageStatus.READ),
+                demoMessage(DEMO_ALICE, 3, "Вы", "Скинь, пожалуйста, макет", now - 8 * 60_000, outgoing = true, status = MessageStatus.DELIVERED),
+                demoMessage(DEMO_ALICE, 4, "Алиса", "Созвонимся в 19:00?", now - 3 * 60_000),
+
+                // Команда PealseGram — групповой чат с прочитанными галочками.
+                demoMessage(DEMO_TEAM, 1, "Команда", "Сборка с нативной TDLib готова к проверке", now - 2 * 60 * 60_000),
+                demoMessage(DEMO_TEAM, 2, "Вы", "Проверяю логи и миграции Room", now - 60 * 60_000, outgoing = true, status = MessageStatus.READ),
+                demoMessage(DEMO_TEAM, 3, "Команда", "Не забудьте про seed-данные для UI", now - 20 * 60_000),
+                demoMessage(DEMO_TEAM, 4, "Вы", "Сборка готова 🚀", now - 18 * 60_000, outgoing = true, status = MessageStatus.READ),
+
+                // Саша — последнее сообщение с фотографией.
+                demoMessage(DEMO_SASHA, 1, "Саша", "Посмотри, какой закат сегодня", now - 2 * 60 * 60_000),
+                demoMessage(
+                    DEMO_SASHA, 2, "Вы", "Вечерний закат", now - 55 * 60_000,
+                    outgoing = true, status = MessageStatus.READ,
+                    contentType = MessageContentType.PHOTO,
+                    mediaPath = "https://picsum.photos/seed/pealse-sunset/900/600"
                 ),
-                placeholderMessage(
-                    PLACEHOLDER_TEAM,
-                    "Сборка PealseGram готова. Нативная TDLib подключена через JNI.",
-                    now - 34 * 60_000
+
+                // Telegram Tips — стикер в канале.
+                demoMessage(DEMO_TIPS, 1, "Telegram Tips", "Папки помогают разделять личные и рабочие чаты", now - 7 * 60 * 60_000),
+                demoMessage(
+                    DEMO_TIPS, 2, "Telegram Tips", "🎉", now - 5 * 60 * 60_000,
+                    contentType = MessageContentType.STICKER
                 ),
-                placeholderMessage(
-                    PLACEHOLDER_TIPS,
-                    "Папки помогают разделять личные, рабочие и новостные чаты.",
-                    now - 3 * 60 * 60_000
-                )
+
+                // Работа — исходящее сообщение, которое ещё не прочитали.
+                demoMessage(DEMO_WORK, 1, "Руководитель", "Нужны документы до вечера", now - 28 * 60 * 60_000),
+                demoMessage(DEMO_WORK, 2, "Вы", "Отправил документы", now - 26 * 60 * 60_000, outgoing = true, status = MessageStatus.SENT)
             ).map { it.toEntity() }
         )
     }
 
-    private fun placeholderMessage(chatId: Long, text: String, timestamp: Long): Message =
-        Message(
-            id = chatId * 1000 - 1,
-            chatId = chatId,
-            senderName = "PealseGram",
-            text = text,
-            timestamp = timestamp,
-            contentType = MessageContentType.TEXT,
-            status = MessageStatus.READ
-        )
+    private fun demoMessage(
+        chatId: Long,
+        index: Int,
+        sender: String,
+        text: String,
+        timestamp: Long,
+        outgoing: Boolean = false,
+        status: MessageStatus = if (outgoing) MessageStatus.SENT else MessageStatus.READ,
+        contentType: MessageContentType = MessageContentType.TEXT,
+        mediaPath: String? = null,
+        durationSec: Int = 0
+    ): Message = Message(
+        id = chatId * 1000 - index,
+        chatId = chatId,
+        senderName = sender,
+        text = text,
+        timestamp = timestamp,
+        isOutgoing = outgoing,
+        contentType = contentType,
+        status = status,
+        mediaPath = mediaPath,
+        mediaDurationSec = durationSec
+    )
 
     private companion object {
-        const val PLACEHOLDER_SAVED = -1001L
-        const val PLACEHOLDER_TEAM = -1002L
-        const val PLACEHOLDER_TIPS = -1003L
-        const val PLACEHOLDER_ANDROID = -1004L
+        const val DEMO_ALICE = -1001L
+        const val DEMO_TEAM = -1002L
+        const val DEMO_SASHA = -1003L
+        const val DEMO_TIPS = -1004L
+        const val DEMO_WORK = -1005L
+
+        const val FOLDER_ALL = 1
+        const val FOLDER_PERSONAL = 2
+        const val FOLDER_GROUPS = 3
+        const val FOLDER_CHANNELS = 4
     }
 }
