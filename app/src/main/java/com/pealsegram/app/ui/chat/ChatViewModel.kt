@@ -84,7 +84,15 @@ class ChatViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChatUiState())
 
     init {
-        viewModelScope.launch { runCatching { client.markRead(chatId) } }
+        viewModelScope.launch {
+            runCatching { client.loadMessages(chatId) }
+                .onFailure { error ->
+                    local.value = local.value.copy(
+                        error = error.message ?: "Не удалось загрузить историю"
+                    )
+                }
+            runCatching { client.markRead(chatId) }
+        }
     }
 
     fun setDraft(value: String) {

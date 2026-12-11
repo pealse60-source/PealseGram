@@ -188,6 +188,7 @@ fun SettingsScreen(
                 SettingsPage.PROXY -> ProxyPage(
                     settings = settings,
                     viewModel = viewModel,
+                    busy = busy,
                     modifier = Modifier.padding(padding)
                 )
                 SettingsPage.AI -> AiPage(

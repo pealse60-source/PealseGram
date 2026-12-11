@@ -65,5 +65,15 @@ interface TelegramClient {
     suspend fun markRead(chatId: Long)
     suspend fun setChatHidden(chatId: Long, hidden: Boolean)
     suspend fun applyProxy(enabled: Boolean, type: String, host: String, port: Int, secret: String)
+
+    /** Pings the active proxy through TDLib and returns round-trip time in ms. */
+    suspend fun pingProxy(): Long
+
     suspend fun setEnergyMode(mode: String)
+
+    /** Registers an FCM token with Telegram through TDLib `registerDevice`. */
+    suspend fun registerPushToken(token: String)
+
+    /** Hands a raw FCM payload to TDLib so it can fetch updates in background. */
+    suspend fun processPush(payload: String)
 }

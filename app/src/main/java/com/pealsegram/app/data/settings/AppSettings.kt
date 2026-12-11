@@ -48,6 +48,11 @@ data class AppSettings(
     val aiApiKey: String = "",
     val aiBaseUrl: String = "",
     val aiModel: String = "deepseek-chat",
+    // Telegram API access. Without api_id/api_hash TDLib cannot start.
+    val telegramApiId: Int = 0,
+    val telegramApiHash: String = "",
+    // Push notifications
+    val fcmToken: String = "",
     // Session / app
     val archiveEnabled: Boolean = true,
     val notificationsEnabled: Boolean = true,

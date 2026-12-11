@@ -167,6 +167,13 @@ class SettingsViewModel(
 
     fun setAnimationsEnabled(enabled: Boolean) = update { it.copy(animationsEnabled = enabled) }
 
+    fun setTelegramApiId(value: String) = update {
+        it.copy(telegramApiId = value.filter(Char::isDigit).take(10).toIntOrNull() ?: 0)
+    }
+    fun setTelegramApiHash(value: String) = update {
+        it.copy(telegramApiHash = value.trim())
+    }
+
     fun setProxyType(type: ProxyType) = update { it.copy(proxyType = type) }
     fun setProxyHost(value: String) = update { it.copy(proxyHost = value.trim()) }
     fun setProxyPort(value: String) = update {
@@ -193,6 +200,16 @@ class SettingsViewModel(
             }.onFailure {
                 _message.value = "Не удалось применить прокси: ${it.message}"
             }
+        }
+    }
+
+    fun testProxy() {
+        viewModelScope.launch {
+            _busy.value = true
+            runCatching { client.pingProxy() }
+                .onSuccess { _message.value = "Прокси отвечает: $it мс" }
+                .onFailure { _message.value = "Проверка прокси: ${it.message}" }
+            _busy.value = false
         }
     }
 
@@ -249,6 +266,14 @@ class SettingsViewModel(
         viewModelScope.launch {
             pluginManager.saveSettings(plugin.id, json)
             _message.value = "Настройки ${plugin.name} сохранены"
+        }
+    }
+
+    fun installPlugin(json: String) {
+        viewModelScope.launch {
+            runCatching { pluginManager.installFromJson(json) }
+                .onSuccess { _message.value = "Плагин «${it.name}» установлен" }
+                .onFailure { _message.value = "Не удалось установить плагин: ${it.message}" }
         }
     }
 

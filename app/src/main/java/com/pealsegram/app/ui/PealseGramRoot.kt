@@ -53,7 +53,11 @@ private enum class AppScreen {
 }
 
 @Composable
-fun PealseGramRoot(appViewModel: AppViewModel) {
+fun PealseGramRoot(
+    appViewModel: AppViewModel,
+    initialChatId: Long? = null,
+    onInitialChatHandled: () -> Unit = {}
+) {
     val settings by appViewModel.settings.collectAsStateWithLifecycle()
     val fontFamily by appViewModel.fontFamily.collectAsStateWithLifecycle()
     val authState by appViewModel.authState.collectAsStateWithLifecycle()
@@ -115,7 +119,9 @@ fun PealseGramRoot(appViewModel: AppViewModel) {
                 else -> {
                     SignedInApp(
                         appViewModel = appViewModel,
-                        onLock = { unlocked = false }
+                        onLock = { unlocked = false },
+                        initialChatId = initialChatId,
+                        onInitialChatHandled = onInitialChatHandled
                     )
                 }
             }
@@ -126,7 +132,9 @@ fun PealseGramRoot(appViewModel: AppViewModel) {
 @Composable
 private fun SignedInApp(
     appViewModel: AppViewModel,
-    onLock: () -> Unit
+    onLock: () -> Unit,
+    initialChatId: Long?,
+    onInitialChatHandled: () -> Unit
 ) {
     val mainViewModel: MainViewModel = viewModel(factory = MainViewModel.Factory)
     var screenName by rememberSaveable { mutableStateOf(AppScreen.MAIN.name) }
@@ -144,6 +152,14 @@ private fun SignedInApp(
     fun openArchive(returnTo: AppScreen) {
         archiveReturn = returnTo.name
         screenName = AppScreen.ARCHIVE.name
+    }
+
+    LaunchedEffect(initialChatId) {
+        val target = initialChatId ?: return@LaunchedEffect
+        if (target > 0L) {
+            openChat(target)
+            onInitialChatHandled()
+        }
     }
 
     when (screen) {

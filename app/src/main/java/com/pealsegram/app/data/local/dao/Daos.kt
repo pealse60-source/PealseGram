@@ -59,6 +59,12 @@ interface ChatDao {
     @Query("SELECT * FROM chats WHERE hidden = 1 ORDER BY lastMessageTime DESC")
     fun observeHidden(): Flow<List<ChatEntity>>
 
+    @Query("DELETE FROM chats WHERE id = :chatId")
+    suspend fun delete(chatId: Long)
+
+    @Query("DELETE FROM chats WHERE id < 0")
+    suspend fun deletePlaceholders()
+
     @Query("DELETE FROM chats")
     suspend fun clear()
 }
@@ -91,6 +97,30 @@ interface MessageDao {
 
     @Query("DELETE FROM messages WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM messages WHERE chatId < 0")
+    suspend fun deletePlaceholders()
+
+    @Query("UPDATE messages SET mediaPath = :path WHERE id = :id")
+    suspend fun updateMediaPath(id: Long, path: String)
+
+    @Query("UPDATE messages SET status = :status WHERE id = :id")
+    suspend fun updateStatus(id: Long, status: String)
+
+    @Query("UPDATE messages SET senderName = :name WHERE id = :id")
+    suspend fun updateSenderName(id: Long, name: String)
+
+    @Query(
+        "UPDATE messages SET text = :text, contentType = :type, " +
+            "mediaPath = :path, mediaDurationSec = :duration WHERE id = :id"
+    )
+    suspend fun updateContent(
+        id: Long,
+        text: String,
+        type: String,
+        path: String?,
+        duration: Int
+    )
 }
 
 @Dao

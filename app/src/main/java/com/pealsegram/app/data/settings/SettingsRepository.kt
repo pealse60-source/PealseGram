@@ -102,6 +102,10 @@ class SettingsRepository(context: Context) {
         val AI_BASE_URL = stringPreferencesKey("ai_base_url")
         val AI_MODEL = stringPreferencesKey("ai_model")
 
+        val TELEGRAM_API_ID = intPreferencesKey("telegram_api_id")
+        val TELEGRAM_API_HASH = stringPreferencesKey("telegram_api_hash")
+        val FCM_TOKEN = stringPreferencesKey("fcm_token")
+
         val ARCHIVE = booleanPreferencesKey("archive_enabled")
         val NOTIFICATIONS = booleanPreferencesKey("notifications_enabled")
         val SESSION_ACTIVE = booleanPreferencesKey("session_active")
@@ -159,6 +163,9 @@ class SettingsRepository(context: Context) {
             aiApiKey = this[Keys.AI_KEY] ?: defaults.aiApiKey,
             aiBaseUrl = this[Keys.AI_BASE_URL] ?: defaults.aiBaseUrl,
             aiModel = this[Keys.AI_MODEL] ?: defaults.aiModel,
+            telegramApiId = this[Keys.TELEGRAM_API_ID] ?: defaults.telegramApiId,
+            telegramApiHash = this[Keys.TELEGRAM_API_HASH] ?: defaults.telegramApiHash,
+            fcmToken = this[Keys.FCM_TOKEN] ?: defaults.fcmToken,
             archiveEnabled = this[Keys.ARCHIVE] ?: defaults.archiveEnabled,
             notificationsEnabled = this[Keys.NOTIFICATIONS] ?: defaults.notificationsEnabled,
             sessionActive = this[Keys.SESSION_ACTIVE] ?: defaults.sessionActive,
@@ -209,6 +216,9 @@ class SettingsRepository(context: Context) {
         prefs[Keys.AI_KEY] = aiApiKey
         prefs[Keys.AI_BASE_URL] = aiBaseUrl
         prefs[Keys.AI_MODEL] = aiModel
+        prefs[Keys.TELEGRAM_API_ID] = telegramApiId
+        prefs[Keys.TELEGRAM_API_HASH] = telegramApiHash
+        prefs[Keys.FCM_TOKEN] = fcmToken
         prefs[Keys.ARCHIVE] = archiveEnabled
         prefs[Keys.NOTIFICATIONS] = notificationsEnabled
         prefs[Keys.SESSION_ACTIVE] = sessionActive

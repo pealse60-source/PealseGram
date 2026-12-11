@@ -86,6 +86,7 @@ class MediaRepository(private val context: Context) {
     }
 
     suspend fun clearAll(): Int = withContext(Dispatchers.IO) {
+        PealseImageLoader.clear(context)
         var removed = 0
         mediaDir.listFiles()?.forEach { file -> if (file.delete()) removed++ }
         removed

@@ -19,6 +19,8 @@ data class AuthUiState(
     val phone: String = "",
     val code: String = "",
     val password: String = "",
+    val apiId: String = "",
+    val apiHash: String = "",
     val isLoading: Boolean = false,
     val error: String? = null
 )
@@ -37,10 +39,42 @@ class AuthViewModel(
         viewModelScope.launch { runCatching { client.initialize() } }
         viewModelScope.launch {
             settings.settings.collect { current ->
-                if (current.lastPhone != null && _ui.value.phone.isBlank()) {
-                    _ui.update { it.copy(phone = current.lastPhone.orEmpty()) }
+                _ui.update {
+                    it.copy(
+                        phone = if (it.phone.isBlank()) current.lastPhone.orEmpty() else it.phone,
+                        apiId = if (current.telegramApiId > 0) {
+                            current.telegramApiId.toString()
+                        } else {
+                            it.apiId
+                        },
+                        apiHash = current.telegramApiHash.ifBlank { it.apiHash }
+                    )
                 }
             }
+        }
+    }
+
+    fun onApiIdChange(value: String) {
+        _ui.update { it.copy(apiId = value.filter(Char::isDigit).take(10), error = null) }
+    }
+
+    fun onApiHashChange(value: String) {
+        _ui.update { it.copy(apiHash = value.trim(), error = null) }
+    }
+
+    fun saveApiConfig() {
+        if (_ui.value.isLoading) return
+        viewModelScope.launch {
+            _ui.update { it.copy(isLoading = true, error = null) }
+            settings.update {
+                it.copy(
+                    telegramApiId = _ui.value.apiId.toIntOrNull() ?: 0,
+                    telegramApiHash = _ui.value.apiHash
+                )
+            }
+            runCatching { client.initialize() }
+                .onFailure { error -> _ui.update { it.copy(error = error.message) } }
+            _ui.update { it.copy(isLoading = false) }
         }
     }
 

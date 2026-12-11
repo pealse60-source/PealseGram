@@ -2,7 +2,6 @@ package com.pealsegram.app.ui.chat
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.graphics.BitmapFactory
 import android.media.MediaPlayer
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -12,7 +11,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -95,7 +93,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
@@ -109,6 +106,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.request.videoFrameMillis
 import com.pealsegram.app.data.media.VoiceRecorder
 import com.pealsegram.app.domain.model.BubbleSettings
 import com.pealsegram.app.domain.model.BubbleShape
@@ -664,12 +664,14 @@ private fun MessageBubble(
 
 @Composable
 private fun PhotoContent(message: Message, contentColor: Color) {
-    val bitmap = remember(message.mediaPath) {
-        message.mediaPath?.let { runCatching { BitmapFactory.decodeFile(it) }.getOrNull() }
-    }
-    if (bitmap != null) {
-        Image(
-            bitmap = bitmap.asImageBitmap(),
+    val path = message.mediaPath
+    if (path != null && File(path).isFile) {
+        val context = LocalContext.current
+        AsyncImage(
+            model = ImageRequest.Builder(context)
+                .data(File(path))
+                .crossfade(true)
+                .build(),
             contentDescription = "Фото",
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -682,38 +684,62 @@ private fun PhotoContent(message: Message, contentColor: Color) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Image, contentDescription = null, tint = contentColor)
             Spacer(Modifier.width(6.dp))
-            Text("Фото", color = contentColor)
+            Text("Фото загружается…", color = contentColor)
         }
     }
 }
 
 @Composable
 private fun VideoContent(message: Message, contentColor: Color) {
-    Row(
+    val path = message.mediaPath
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(90.dp)
+            .height(180.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(Color.Black.copy(alpha = 0.35f)),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
+        contentAlignment = Alignment.Center
     ) {
-        Icon(Icons.Rounded.PlayArrow, contentDescription = "Видео", tint = contentColor)
-        Spacer(Modifier.width(6.dp))
-        Text("Видео", color = contentColor)
+        if (path != null && File(path).isFile) {
+            val context = LocalContext.current
+            AsyncImage(
+                model = ImageRequest.Builder(context)
+                    .data(File(path))
+                    .videoFrameMillis(1_000)
+                    .crossfade(true)
+                    .build(),
+                contentDescription = "Видео",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        Surface(
+            shape = CircleShape,
+            color = Color.Black.copy(alpha = 0.45f)
+        ) {
+            Icon(
+                Icons.Rounded.PlayArrow,
+                contentDescription = "Воспроизвести",
+                tint = contentColor,
+                modifier = Modifier.padding(8.dp).size(30.dp)
+            )
+        }
     }
 }
 
 @Composable
 private fun StickerContent(message: Message) {
-    val bitmap = remember(message.mediaPath) {
-        message.mediaPath?.let { runCatching { BitmapFactory.decodeFile(it) }.getOrNull() }
-    }
-    if (bitmap != null) {
-        Image(
-            bitmap = bitmap.asImageBitmap(),
+    val path = message.mediaPath
+    if (path != null && File(path).isFile) {
+        val context = LocalContext.current
+        AsyncImage(
+            model = ImageRequest.Builder(context)
+                .data(File(path))
+                .crossfade(true)
+                .build(),
             contentDescription = "Стикер",
-            modifier = Modifier.size(130.dp)
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(150.dp)
         )
     } else {
         Icon(

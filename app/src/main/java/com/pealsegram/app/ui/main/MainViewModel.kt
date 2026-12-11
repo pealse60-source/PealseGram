@@ -89,7 +89,11 @@ class MainViewModel(
 
     init {
         viewModelScope.launch {
-            runCatching { chatRepository.seedPlaceholderChatsIfEmpty() }
+            // Demo cards are useful only before the first login. Once a
+            // session exists the list must contain real TDLib chats only.
+            if (!settingsRepository.current().sessionActive) {
+                runCatching { chatRepository.seedPlaceholderChatsIfEmpty() }
+            }
             runCatching { client.initialize() }
         }
     }

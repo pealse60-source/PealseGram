@@ -262,6 +262,7 @@ fun EnergyPage(
 fun ProxyPage(
     settings: AppSettings,
     viewModel: SettingsViewModel,
+    busy: Boolean,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -270,6 +271,44 @@ fun ProxyPage(
             start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp
         )
     ) {
+        item {
+            SectionTitle("Telegram API")
+            SettingsCard {
+                Column(Modifier.padding(16.dp)) {
+                    Text(
+                        "TDLib требует api_id и api_hash, полученные на my.telegram.org. " +
+                            "Значения можно также передать при сборке через " +
+                            "-Ppealsegram.apiId и -Ppealsegram.apiHash.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = if (settings.telegramApiId == 0) "" else settings.telegramApiId.toString(),
+                        onValueChange = viewModel::setTelegramApiId,
+                        label = { Text("api_id") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = settings.telegramApiHash,
+                        onValueChange = viewModel::setTelegramApiHash,
+                        label = { Text("api_hash") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        "Изменения применяются после повторного входа в аккаунт.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
+            }
+        }
         item {
             SectionTitle("Тип прокси")
             SettingsCard {
@@ -352,12 +391,29 @@ fun ProxyPage(
                         )
                     }
                     Spacer(Modifier.height(14.dp))
-                    Button(
-                        onClick = { viewModel.setProxyEnabled(settings.proxyEnabled) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Text("Применить настройки")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { viewModel.setProxyEnabled(settings.proxyEnabled) },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text("Применить")
+                        }
+                        OutlinedButton(
+                            onClick = viewModel::testProxy,
+                            enabled = !busy && settings.proxyEnabled,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            if (busy) {
+                                CircularProgressIndicator(
+                                    Modifier.size(16.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Text("Проверить")
+                            }
+                        }
                     }
                 }
             }

@@ -29,7 +29,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,6 +51,7 @@ import com.pealsegram.app.ui.theme.PealTeal
 import com.pealsegram.app.ui.theme.PealTealDeep
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -61,6 +64,14 @@ fun LockScreen(
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var checking by remember { mutableStateOf(false) }
+    var blockedSeconds by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(blockedSeconds) {
+        if (blockedSeconds > 0) {
+            delay(1_000)
+            blockedSeconds -= 1
+        }
+    }
 
     val activity = context.findFragmentActivity()
     val canUseBiometric = activity != null && remember {
@@ -72,6 +83,12 @@ fun LockScreen(
 
     fun verify() {
         if (checking) return
+        val reason = privacy.lockReason()
+        if (reason != null) {
+            error = reason
+            blockedSeconds = ((privacy.lockRemainingMillis() + 999) / 1000).toInt()
+            return
+        }
         checking = true
         scope.launch {
             val ok = withContext(Dispatchers.Default) { privacy.verifyPin(pin) }
@@ -80,7 +97,13 @@ fun LockScreen(
                 pin = ""
                 onUnlock()
             } else {
-                error = "Неверный PIN-код"
+                val reason = privacy.lockReason()
+                if (reason != null) {
+                    blockedSeconds = ((privacy.lockRemainingMillis() + 999) / 1000).toInt()
+                    error = reason
+                } else {
+                    error = "Неверный PIN-код"
+                }
                 pin = ""
             }
         }
@@ -156,7 +179,7 @@ fun LockScreen(
             Spacer(Modifier.height(14.dp))
             Button(
                 onClick = ::verify,
-                enabled = pin.length >= 4 && !checking,
+                enabled = pin.length >= 4 && !checking && blockedSeconds == 0,
                 modifier = Modifier.fillMaxWidth().height(54.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
@@ -166,6 +189,8 @@ fun LockScreen(
                         strokeWidth = 2.dp,
                         color = MaterialTheme.colorScheme.onPrimary
                     )
+                } else if (blockedSeconds > 0) {
+                    Text("Подождите $blockedSeconds с", style = MaterialTheme.typography.titleMedium)
                 } else {
                     Text("Разблокировать", style = MaterialTheme.typography.titleMedium)
                 }

@@ -207,6 +207,67 @@ fun AuthScreen(
                 }
             }
 
+            Spacer(Modifier.height(12.dp))
+            var apiExpanded by remember { mutableStateOf(false) }
+            TextButton(onClick = { apiExpanded = !apiExpanded }) {
+                Text(
+                    if (apiExpanded) "Скрыть API-доступ" else "API-доступ Telegram",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            AnimatedContent(
+                targetState = apiExpanded,
+                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                label = "auth-api"
+            ) { expanded ->
+                if (expanded) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+                        )
+                    ) {
+                        Column(Modifier.padding(18.dp)) {
+                            Text(
+                                "TDLib требует api_id и api_hash с my.telegram.org. " +
+                                    "Без них подключение к Telegram невозможно.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            OutlinedTextField(
+                                value = ui.apiId,
+                                onValueChange = viewModel::onApiIdChange,
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("api_id") },
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Number
+                                ),
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedTextField(
+                                value = ui.apiHash,
+                                onValueChange = viewModel::onApiHashChange,
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("api_hash") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Button(
+                                onClick = viewModel::saveApiConfig,
+                                enabled = ui.apiId.isNotBlank() && ui.apiHash.isNotBlank() &&
+                                    !ui.isLoading,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp)
+                            ) { Text("Сохранить и подключиться") }
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(20.dp))
             Text(
                 text = "Продолжая, вы принимаете условия использования и политику конфиденциальности.",

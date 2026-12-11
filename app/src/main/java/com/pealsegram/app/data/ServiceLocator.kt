@@ -96,6 +96,7 @@ object ServiceLocator {
      */
     val telegramClient: TelegramClient by lazy {
         TdLibTelegramClient(
+            context = requireContext(),
             gateway = TdLibNativeGateway(),
             settings = settingsRepository,
             chatDao = database.chatDao(),

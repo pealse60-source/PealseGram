@@ -10,6 +10,14 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Firebase Cloud Messaging needs a google-services.json generated for the
+// applicationId. The file is intentionally not committed: CI can provide it as
+// a secret, and local builds stay green without it. When present, the Google
+// Services plugin wires FirebaseApp and the FCM registration automatically.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // --- Native TDLib (libtdjson.so) -------------------------------------------
 //
 // There is no Maven/JitPack artifact that actually ships TDLib's native JSON
@@ -112,6 +120,19 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
+
+        // Optional Telegram API credentials. Pass them without committing
+        // secrets:
+        //   ./gradlew assembleDebug -Ppealsegram.apiId=123 -Ppealsegram.apiHash=...
+        // They can also be entered at runtime in Settings → Прокси и соединение.
+        val apiId = providers.gradleProperty("pealsegram.apiId")
+            .orElse(providers.environmentVariable("PEALSEGRAM_API_ID"))
+            .orNull?.toIntOrNull() ?: 0
+        val apiHash = providers.gradleProperty("pealsegram.apiHash")
+            .orElse(providers.environmentVariable("PEALSEGRAM_API_HASH"))
+            .orNull.orEmpty()
+        buildConfigField("int", "TELEGRAM_API_ID", apiId.toString())
+        buildConfigField("String", "TELEGRAM_API_HASH", "\"$apiHash\"")
 
         ndk {
             // Match the ABIs that Gradle unpacks from the TDLib release.
@@ -245,6 +266,8 @@ dependencies {
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.security.crypto)
     implementation(libs.firebase.messaging)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.video)
 
     // TDLib's native libtdjson.so is fetched and packaged by the Gradle tasks
     // at the top of this file; no Maven artifact ships those binaries.

@@ -7,6 +7,7 @@ import com.pealsegram.app.data.settings.SettingsRepository
 import com.pealsegram.app.domain.model.PluginInfo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import org.json.JSONObject
 
 data class PluginDefinition(
     val id: String,
@@ -102,4 +103,69 @@ class PluginManager(
 
     fun permissionsOf(id: String): Set<String> =
         BuiltInPlugins.all.firstOrNull { it.id == id }?.permissions.orEmpty()
+
+    /**
+     * Installs a declarative plugin from JSON. Only the permissions documented
+     * in [allowedPermissions] are accepted, and built-in ids cannot be
+     * overwritten. This keeps the plugin surface auditable.
+     */
+    suspend fun installFromJson(raw: String): PluginInfo {
+        val json = runCatching { JSONObject(raw) }.getOrElse {
+            error("Файл плагина должен содержать JSON")
+        }
+        val id = json.optString("id").trim()
+        require(id.matches(Regex("^[a-z][a-z0-9_]{2,39}$"))) {
+            "id плагина: строчные латинские буквы, цифры и _ (3–40 символов)"
+        }
+        require(BuiltInPlugins.all.none { it.id == id }) {
+            "Нельзя заменить встроенный плагин «$id»"
+        }
+        val name = json.optString("name").trim()
+        require(name.isNotBlank()) { "У плагина должно быть имя" }
+        val permissions = json.optJSONArray("permissions")
+        val parsedPermissions = buildSet {
+            if (permissions != null) {
+                for (i in 0 until permissions.length()) {
+                    val permission = permissions.optString(i).trim()
+                    if (permission in allowedPermissions) add(permission)
+                }
+            }
+        }
+        val version = json.optString("version").ifBlank { "1.0.0" }
+        val description = json.optString("description").trim()
+        val entity = PluginEntity(
+            id = id,
+            name = name,
+            description = description,
+            version = version,
+            enabled = false,
+            permissionsCsv = parsedPermissions.joinToString(","),
+            settingsJson = json.optJSONObject("settings")?.toString() ?: "{}",
+            builtIn = false
+        )
+        pluginDao.upsertAll(listOf(entity))
+        return PluginInfo(
+            id = id,
+            name = name,
+            description = description,
+            version = version,
+            enabled = false,
+            permissions = parsedPermissions,
+            settingsJson = entity.settingsJson,
+            builtIn = false
+        )
+    }
+
+    fun exportJson(plugin: PluginInfo): String = JSONObject()
+        .put("id", plugin.id)
+        .put("name", plugin.name)
+        .put("description", plugin.description)
+        .put("version", plugin.version)
+        .put("permissions", org.json.JSONArray(plugin.permissions.toList()))
+        .put("settings", runCatching { JSONObject(plugin.settingsJson) }.getOrElse { JSONObject() })
+        .toString(2)
+
+    private companion object {
+        val allowedPermissions = setOf("messages", "notifications", "network", "storage", "ai")
+    }
 }
