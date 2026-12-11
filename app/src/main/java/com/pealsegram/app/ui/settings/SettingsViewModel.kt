@@ -85,7 +85,17 @@ class SettingsViewModel(
         it.copy(themeMode = mode, dynamicColor = mode == ThemeMode.MATERIAL_YOU)
     }
 
-    fun setAccentColor(color: Long) = update { it.copy(accentColor = color) }
+    fun setAccentColor(color: Long) = update {
+        it.copy(
+            accentColor = color,
+            dynamicColor = false,
+            themeMode = if (it.themeMode == ThemeMode.MATERIAL_YOU) {
+                ThemeMode.SYSTEM
+            } else {
+                it.themeMode
+            }
+        )
+    }
 
     fun setDynamicColor(enabled: Boolean) = update { it.copy(dynamicColor = enabled) }
     fun setFontScale(scale: Float) = update { it.copy(fontScale = scale.coerceIn(0.8f, 1.3f)) }
