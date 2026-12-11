@@ -10,9 +10,20 @@ import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -22,9 +33,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -46,6 +60,7 @@ import com.pealsegram.app.ui.main.MainViewModel
 import com.pealsegram.app.ui.privacy.LockScreen
 import com.pealsegram.app.ui.settings.SettingsScreen
 import com.pealsegram.app.ui.settings.SettingsViewModel
+import com.pealsegram.app.ui.theme.PealTealDeep
 import com.pealsegram.app.ui.theme.PealseGramTheme
 
 private enum class AppScreen {
@@ -59,6 +74,7 @@ fun PealseGramRoot(
     onInitialChatHandled: () -> Unit = {}
 ) {
     val settings by appViewModel.settings.collectAsStateWithLifecycle()
+    val contentReady by appViewModel.contentReady.collectAsStateWithLifecycle()
     val fontFamily by appViewModel.fontFamily.collectAsStateWithLifecycle()
     val authState by appViewModel.authState.collectAsStateWithLifecycle()
     val systemDark = isSystemInDarkTheme()
@@ -109,7 +125,9 @@ fun PealseGramRoot(
         }
 
         Box(Modifier.fillMaxSize()) {
-            when {
+            if (!contentReady) {
+                ThemeLoadingSplash()
+            } else when {
                 authState !is AuthState.Ready -> {
                     val authViewModel: AuthViewModel = viewModel(factory = AuthViewModel.Factory)
                     AuthScreen(viewModel = authViewModel, onAuthorized = {})
@@ -293,6 +311,37 @@ private fun NotificationPermissionEffect(
         if (authState is AuthState.Ready && notificationsEnabled && !granted && !requested) {
             requested = true
             launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+}
+
+@Composable
+private fun ThemeLoadingSplash() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(PealTealDeep),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                imageVector = Icons.Rounded.Shield,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(54.dp)
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = "PealseGram",
+                style = MaterialTheme.typography.titleLarge,
+                color = Color.White
+            )
+            Spacer(Modifier.height(18.dp))
+            CircularProgressIndicator(
+                color = Color.White,
+                strokeWidth = 2.dp,
+                modifier = Modifier.size(22.dp)
+            )
         }
     }
 }

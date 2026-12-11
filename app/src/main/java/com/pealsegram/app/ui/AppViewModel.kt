@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -39,6 +40,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         SharingStarted.Eagerly,
         AppSettings()
     )
+
+    /**
+     * True after the first DataStore emission. The root waits for it so the
+     * saved theme/accent is applied before any screen is composed; otherwise
+     * the default palette would flash for a frame on every cold start.
+     */
+    val contentReady: StateFlow<Boolean> = settingsRepository.settings
+        .map { true }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     val authState: StateFlow<AuthState> = client.authState
 
