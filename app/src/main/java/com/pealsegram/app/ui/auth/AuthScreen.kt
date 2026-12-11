@@ -27,8 +27,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Phone
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -40,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -307,19 +310,18 @@ private fun PhoneBody(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
         singleLine = true,
         shape = RoundedCornerShape(16.dp),
-        isError = error != null,
-        supportingText = if (error != null) {
-            {
-                Text(
-                    text = error,
-                    color = Color.Red,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        } else {
-            null
-        }
+        isError = error != null
     )
+    // The error is laid out in the normal flow right below the field. It used
+    // to be overlaid with absolute positioning, which made it collide with the
+    // subtitle when the keyboard resized the card.
+    if (error != null) {
+        AuthErrorCard(
+            message = error,
+            onRetry = onRetry,
+            retryEnabled = !ui.isLoading
+        )
+    }
     FloodWaitHint(flood)
     Spacer(Modifier.height(16.dp))
     PrimaryButton(
@@ -328,9 +330,54 @@ private fun PhoneBody(
         enabled = ui.phone.count(Char::isDigit) >= 8,
         onClick = onSubmit
     )
-    if (error != null) {
-        TextButton(onClick = onRetry, enabled = !ui.isLoading) {
-            Text("Повторить подключение к Telegram")
+}
+
+@Composable
+private fun AuthErrorCard(
+    message: String,
+    onRetry: () -> Unit,
+    retryEnabled: Boolean
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.9f)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.Top) {
+                Icon(
+                    imageVector = Icons.Rounded.ErrorOutline,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier
+                        .padding(top = 1.dp)
+                        .size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            TextButton(
+                onClick = onRetry,
+                enabled = retryEnabled,
+                modifier = Modifier.padding(top = 4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("Повторить подключение")
+            }
         }
     }
 }
