@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -74,11 +75,14 @@ fun PealseGramTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     amoled: Boolean = false,
     dynamicColor: Boolean = false,
+    accentColor: Long = 0xFF12B8A6,
     fontFamily: FontFamily? = null,
     fontScale: Float = 1f,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
+    val accent = Color(accentColor)
+    val onAccent = if (accent.luminance() > 0.55f) PealInk else Color.White
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
             if (darkTheme || amoled) dynamicDarkColorScheme(context)
@@ -86,10 +90,24 @@ fun PealseGramTheme(
         amoled -> DarkColors.copy(
             background = PealAmoled,
             surface = PealAmoledSurface,
-            surfaceVariant = Color(0xFF121212)
+            surfaceVariant = Color(0xFF121212),
+            primary = accent,
+            onPrimary = onAccent,
+            secondary = accent,
+            onSecondary = onAccent
         )
-        darkTheme -> DarkColors
-        else -> LightColors
+        darkTheme -> DarkColors.copy(
+            primary = accent,
+            onPrimary = onAccent,
+            secondary = accent,
+            onSecondary = onAccent
+        )
+        else -> LightColors.copy(
+            primary = accent,
+            onPrimary = onAccent,
+            secondary = accent,
+            onSecondary = onAccent
+        )
     }
 
     val view = LocalView.current

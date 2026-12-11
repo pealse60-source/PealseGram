@@ -140,6 +140,35 @@ fun AppearancePage(
             }
         }
         item {
+            SectionTitle("Акцентный цвет")
+            SettingsCard {
+                Column(Modifier.padding(vertical = 12.dp)) {
+                    Row(
+                        Modifier
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        accentChoices.forEach { (name, color) ->
+                            AccentChoice(
+                                name = name,
+                                color = color,
+                                selected = settings.accentColor == color,
+                                onClick = { viewModel.setAccentColor(color) }
+                            )
+                        }
+                    }
+                    Text(
+                        "Акцент применяется к кнопкам, выделению, галочкам прочтения " +
+                            "и активным вкладкам.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp)
+                    )
+                }
+            }
+        }
+        item {
             SectionTitle("Интерфейс")
             SettingsCard {
                 SettingsRow(
@@ -509,6 +538,52 @@ private fun ThemePreviewCard(
 }
 
 @Composable
+private fun AccentChoice(
+    name: String,
+    color: Long,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val swatch = Color(color)
+    Column(
+        modifier = Modifier
+            .width(62.dp)
+            .clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .background(swatch, CircleShape)
+                .border(
+                    width = if (selected) 3.dp else 1.dp,
+                    color = if (selected) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Rounded.CheckCircle,
+                    contentDescription = "Выбран цвет $name",
+                    tint = if (swatch.luminance() > 0.55f) Color(0xFF0C1512) else Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(5.dp))
+        Text(
+            text = name,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
 private fun SwitchRow(
     title: String,
     subtitle: String,
@@ -631,6 +706,17 @@ private fun shapeTitle(shape: BubbleShape): String = when (shape) {
     BubbleShape.PILL -> "Капсула"
     BubbleShape.TAIL -> "С хвостиком"
 }
+
+private val accentChoices = listOf(
+    "Мята" to 0xFF12B8A6,
+    "Океан" to 0xFF2196F3,
+    "Индиго" to 0xFF3F51B5,
+    "Фиолет" to 0xFF7C4DFF,
+    "Роза" to 0xFFE91E63,
+    "Закат" to 0xFFFF7043,
+    "Лайм" to 0xFF8BC34A,
+    "Графит" to 0xFF546E7A
+)
 
 private val palette = listOf(
     0xFFFFFFFF, 0xFFF2F5F4, 0xFFD6F5EF, 0xFFB8F3EC,

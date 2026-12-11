@@ -73,6 +73,7 @@ fun PealseGramRoot(
         darkTheme = darkTheme,
         amoled = amoled,
         dynamicColor = settings.dynamicColor || settings.themeMode == ThemeMode.MATERIAL_YOU,
+        accentColor = settings.accentColor,
         fontFamily = fontFamily,
         fontScale = settings.fontScale
     ) {

@@ -9,6 +9,7 @@ import com.pealsegram.app.domain.model.ThemeMode
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val accentColor: Long = 0xFF12B8A6,
     val dynamicColor: Boolean = false,
     val fontId: String? = null,
     val fontScale: Float = 1f,

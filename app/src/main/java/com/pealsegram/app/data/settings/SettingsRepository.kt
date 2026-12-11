@@ -55,6 +55,7 @@ class SettingsRepository(context: Context) {
 
     private object Keys {
         val THEME = stringPreferencesKey("theme_mode")
+        val ACCENT = longPreferencesKey("accent_color")
         val DYNAMIC = booleanPreferencesKey("dynamic_color")
         val FONT_ID = stringPreferencesKey("font_id")
         val FONT_SCALE = floatPreferencesKey("font_scale")
@@ -117,6 +118,7 @@ class SettingsRepository(context: Context) {
         val defaults = AppSettings()
         return AppSettings(
             themeMode = enumOr(this[Keys.THEME], ThemeMode.SYSTEM),
+            accentColor = this[Keys.ACCENT] ?: defaults.accentColor,
             dynamicColor = this[Keys.DYNAMIC] ?: defaults.dynamicColor,
             fontId = this[Keys.FONT_ID],
             fontScale = this[Keys.FONT_SCALE] ?: defaults.fontScale,
@@ -176,6 +178,7 @@ class SettingsRepository(context: Context) {
 
     private fun AppSettings.writeTo(prefs: androidx.datastore.preferences.core.MutablePreferences) {
         prefs[Keys.THEME] = themeMode.name
+        prefs[Keys.ACCENT] = accentColor
         prefs[Keys.DYNAMIC] = dynamicColor
         fontId?.let { prefs[Keys.FONT_ID] = it } ?: prefs.remove(Keys.FONT_ID)
         prefs[Keys.FONT_SCALE] = fontScale
