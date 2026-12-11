@@ -26,18 +26,24 @@ import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DoneAll
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MarkChatRead
 import androidx.compose.material.icons.rounded.MarkChatUnread
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.StickyNote2
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -76,7 +82,10 @@ import com.pealsegram.app.data.telegram.ConnectionState
 import com.pealsegram.app.domain.model.Chat
 import com.pealsegram.app.domain.model.ChatType
 import com.pealsegram.app.domain.model.Folder
+import com.pealsegram.app.domain.model.MessageContentType
+import com.pealsegram.app.domain.model.MessageStatus
 import com.pealsegram.app.ui.common.Avatar
+import com.pealsegram.app.ui.common.ChatAvatar
 import com.pealsegram.app.ui.common.EmptyState
 import com.pealsegram.app.ui.common.formatChatTime
 
@@ -365,7 +374,22 @@ private fun ChatRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box {
-                    Avatar(chat.title, chat.accent, size = 56.dp)
+                    ChatAvatar(
+                        title = chat.title,
+                        accent = chat.accent,
+                        avatarUrl = chat.avatarUrl,
+                        size = 56.dp
+                    )
+                    if (chat.type == ChatType.PRIVATE) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(14.dp)
+                                .background(MaterialTheme.colorScheme.surface, CircleShape)
+                                .padding(3.dp)
+                                .background(Color(0xFF2EAD68), CircleShape)
+                        )
+                    }
                     if (chat.type != ChatType.PRIVATE) {
                         Surface(
                             modifier = Modifier.align(Alignment.BottomEnd),
@@ -423,10 +447,34 @@ private fun ChatRow(
                     }
                     Spacer(Modifier.height(3.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (chat.lastMessageOutgoing && chat.lastMessageStatus != null) {
+                            LastMessageStatus(
+                                status = chat.lastMessageStatus,
+                                tint = if (chat.unreadCount > 0) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                            Spacer(Modifier.width(4.dp))
+                        }
+                        previewIcon(chat.lastMessageType)?.let { icon ->
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp),
+                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                        }
                         Text(
                             text = chat.lastMessage.ifBlank { "Нет сообщений" },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (chat.unreadCount > 0) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
@@ -480,4 +528,38 @@ private fun ChatRow(
             )
         }
     }
+}
+
+@Composable
+private fun LastMessageStatus(status: MessageStatus, tint: Color) {
+    val icon = when (status) {
+        MessageStatus.SENDING -> Icons.Rounded.Schedule
+        MessageStatus.SENT -> Icons.Rounded.Check
+        MessageStatus.DELIVERED, MessageStatus.READ -> Icons.Rounded.DoneAll
+        MessageStatus.FAILED -> Icons.Rounded.ErrorOutline
+    }
+    Icon(
+        imageVector = icon,
+        contentDescription = when (status) {
+            MessageStatus.READ -> "Прочитано"
+            MessageStatus.DELIVERED -> "Доставлено"
+            MessageStatus.SENT -> "Отправлено"
+            MessageStatus.SENDING -> "Отправляется"
+            MessageStatus.FAILED -> "Ошибка отправки"
+        },
+        modifier = Modifier.size(15.dp),
+        tint = if (status == MessageStatus.READ) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            tint
+        }
+    )
+}
+
+private fun previewIcon(type: MessageContentType): ImageVector? = when (type) {
+    MessageContentType.PHOTO -> Icons.Rounded.Image
+    MessageContentType.VIDEO -> Icons.Rounded.Movie
+    MessageContentType.STICKER -> Icons.Rounded.StickyNote2
+    MessageContentType.VOICE -> Icons.Rounded.Mic
+    else -> null
 }
