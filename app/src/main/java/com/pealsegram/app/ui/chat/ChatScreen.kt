@@ -104,6 +104,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
@@ -116,6 +117,7 @@ import com.pealsegram.app.domain.model.Message
 import com.pealsegram.app.domain.model.MessageContentType
 import com.pealsegram.app.domain.model.MessageStatus
 import com.pealsegram.app.ui.common.Avatar
+import com.pealsegram.app.ui.common.ChatAvatar
 import com.pealsegram.app.ui.common.formatDateHeader
 import com.pealsegram.app.ui.common.formatDuration
 import com.pealsegram.app.ui.common.formatMessageTime
@@ -209,9 +211,10 @@ fun ChatScreen(
                 },
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(
+                        ChatAvatar(
                             title = state.chat?.title ?: "Чат",
                             accent = state.chat?.accent ?: 0xFF12B8A6,
+                            avatarUrl = state.chat?.avatarUrl,
                             size = 38.dp
                         )
                         Spacer(Modifier.width(10.dp))
@@ -665,11 +668,11 @@ private fun MessageBubble(
 @Composable
 private fun PhotoContent(message: Message, contentColor: Color) {
     val path = message.mediaPath
-    if (path != null && File(path).isFile) {
+    if (mediaAvailable(path)) {
         val context = LocalContext.current
         AsyncImage(
             model = ImageRequest.Builder(context)
-                .data(File(path))
+                .data(mediaData(path!!))
                 .crossfade(true)
                 .build(),
             contentDescription = "Фото",
@@ -700,11 +703,11 @@ private fun VideoContent(message: Message, contentColor: Color) {
             .background(Color.Black.copy(alpha = 0.35f)),
         contentAlignment = Alignment.Center
     ) {
-        if (path != null && File(path).isFile) {
+        if (mediaAvailable(path)) {
             val context = LocalContext.current
             AsyncImage(
                 model = ImageRequest.Builder(context)
-                    .data(File(path))
+                    .data(mediaData(path!!))
                     .videoFrameMillis(1_000)
                     .crossfade(true)
                     .build(),
@@ -730,19 +733,26 @@ private fun VideoContent(message: Message, contentColor: Color) {
 @Composable
 private fun StickerContent(message: Message) {
     val path = message.mediaPath
-    if (path != null && File(path).isFile) {
-        val context = LocalContext.current
-        AsyncImage(
-            model = ImageRequest.Builder(context)
-                .data(File(path))
-                .crossfade(true)
-                .build(),
-            contentDescription = "Стикер",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.size(150.dp)
+    when {
+        mediaAvailable(path) -> {
+            val context = LocalContext.current
+            AsyncImage(
+                model = ImageRequest.Builder(context)
+                    .data(mediaData(path!!))
+                    .crossfade(true)
+                    .build(),
+                contentDescription = "Стикер",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(150.dp)
+            )
+        }
+        message.text.isNotBlank() -> Text(
+            text = message.text,
+            fontSize = 58.sp,
+            lineHeight = 64.sp,
+            modifier = Modifier.padding(horizontal = 4.dp)
         )
-    } else {
-        Icon(
+        else -> Icon(
             Icons.Rounded.StickyNote2,
             contentDescription = "Стикер",
             modifier = Modifier.size(48.dp)
@@ -992,3 +1002,10 @@ private fun sameDay(first: Long, second: Long): Boolean {
     return Instant.ofEpochMilli(first).atZone(zone).toLocalDate() ==
         Instant.ofEpochMilli(second).atZone(zone).toLocalDate()
 }
+
+/** Demo rows may point at remote pictures; downloaded TDLib media is a file. */
+private fun mediaAvailable(path: String?): Boolean =
+    path != null && (path.startsWith("http://") || path.startsWith("https://") || File(path).isFile)
+
+private fun mediaData(path: String): Any =
+    if (path.startsWith("http://") || path.startsWith("https://")) path else File(path)
