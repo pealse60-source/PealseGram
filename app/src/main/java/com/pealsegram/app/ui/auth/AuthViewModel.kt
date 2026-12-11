@@ -137,6 +137,17 @@ class AuthViewModel(
         }
     }
 
+    /** Opens the locally seeded UI without contacting Telegram. */
+    fun enterDemoMode() {
+        if (_ui.value.isLoading) return
+        viewModelScope.launch {
+            _ui.update { it.copy(isLoading = true, error = null) }
+            runCatching { client.enterDemoMode() }
+                .onFailure { error -> _ui.update { it.copy(error = error.message) } }
+            _ui.update { it.copy(isLoading = false) }
+        }
+    }
+
     fun logout() {
         viewModelScope.launch {
             client.logout()

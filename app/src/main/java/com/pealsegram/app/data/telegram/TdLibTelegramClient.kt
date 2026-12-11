@@ -88,6 +88,9 @@ class TdLibTelegramClient(
     private var initialized = false
 
     @Volatile
+    private var demoMode = false
+
+    @Volatile
     private var apiId: Int = 0
 
     @Volatile
@@ -112,6 +115,10 @@ class TdLibTelegramClient(
     // ---------------------------------------------------------------- lifecycle
 
     override suspend fun initialize() {
+        if (demoMode) {
+            _authState.value = AuthState.Ready
+            return
+        }
         if (initialized) return
         val current = settings.current()
         apiId = current.telegramApiId.takeIf { it > 0 } ?: BuildConfig.TELEGRAM_API_ID
@@ -515,16 +522,30 @@ class TdLibTelegramClient(
     }
 
     override suspend fun logout() {
-        runCatching {
-            request(JSONObject().put("@type", "logOut"), timeoutMs = 10_000)
+        if (!demoMode) {
+            runCatching {
+                request(JSONObject().put("@type", "logOut"), timeoutMs = 10_000)
+            }
         }
+        demoMode = false
         settings.clearSession()
         _authState.value = AuthState.WaitingPhone()
+    }
+
+    override suspend fun enterDemoMode() {
+        // The UI is driven entirely by seeded Room rows; native TDLib is never
+        // started, so a device without api_id/api_hash can still explore every
+        // screen while the real backend is being wired up.
+        demoMode = true
+        initialized = false
+        _connection.value = ConnectionState.OFFLINE
+        _authState.value = AuthState.Ready
     }
 
     // ------------------------------------------------------------------- chats
 
     override suspend fun refreshChats() {
+        if (demoMode) return
         request(
             JSONObject()
                 .put("@type", "getChats")
@@ -537,6 +558,7 @@ class TdLibTelegramClient(
         messageDao.observeForChat(chatId).map { list -> list.map { it.toDomain() } }
 
     override suspend fun loadMessages(chatId: Long): List<Message> {
+        if (demoMode) return messageDao.getForChat(chatId).map { it.toDomain() }
         sendOneWay(JSONObject().put("@type", "openChat").put("chat_id", chatId))
         val response = runCatching {
             request(
@@ -580,6 +602,21 @@ class TdLibTelegramClient(
         )
         messageDao.upsert(local.toEntity())
         chatDao.touch(chatId, trimmed, local.timestamp)
+        if (demoMode) {
+            messageDao.updateStatus(local.id, MessageStatus.SENT.name)
+            chatDao.get(chatId)?.let { chat ->
+                chatDao.upsert(
+                    chat.copy(
+                        lastMessage = trimmed,
+                        lastMessageTime = local.timestamp,
+                        lastMessageOutgoing = true,
+                        lastMessageStatus = MessageStatus.SENT.name,
+                        lastMessageType = MessageContentType.TEXT.name
+                    )
+                )
+            }
+            return local.copy(status = MessageStatus.SENT)
+        }
 
         val response = try {
             request(
@@ -634,6 +671,21 @@ class TdLibTelegramClient(
         )
         messageDao.upsert(local.toEntity())
         chatDao.touch(chatId, media.caption.ifBlank { media.type.preview() }, local.timestamp)
+        if (demoMode) {
+            messageDao.updateStatus(local.id, MessageStatus.SENT.name)
+            chatDao.get(chatId)?.let { chat ->
+                chatDao.upsert(
+                    chat.copy(
+                        lastMessage = media.caption.ifBlank { media.type.preview() },
+                        lastMessageTime = local.timestamp,
+                        lastMessageOutgoing = true,
+                        lastMessageStatus = MessageStatus.SENT.name,
+                        lastMessageType = media.type.name
+                    )
+                )
+            }
+            return local.copy(status = MessageStatus.SENT)
+        }
 
         val inputFile = JSONObject().put("@type", "inputFileLocal").put("path", media.path)
         val dimensions = withContext(Dispatchers.IO) { probeMedia(file, media.type) }

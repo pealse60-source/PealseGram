@@ -182,7 +182,8 @@ fun AuthScreen(
                                 flood = flood,
                                 onPhoneChange = viewModel::onPhoneChange,
                                 onSubmit = viewModel::submitPhone,
-                                onRetry = viewModel::retryConnection
+                                onRetry = viewModel::retryConnection,
+                                onDemo = viewModel::enterDemoMode
                             )
                             AuthStep.CODE -> CodeBody(
                                 ui = ui,
@@ -291,7 +292,8 @@ private fun PhoneBody(
     flood: Int,
     onPhoneChange: (String) -> Unit,
     onSubmit: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onDemo: () -> Unit
 ) {
     Text("Ваш номер", style = MaterialTheme.typography.titleLarge)
     Text(
@@ -330,6 +332,13 @@ private fun PhoneBody(
         enabled = ui.phone.count(Char::isDigit) >= 8,
         onClick = onSubmit
     )
+    TextButton(
+        onClick = onDemo,
+        enabled = !ui.isLoading,
+        modifier = Modifier.padding(top = 6.dp)
+    ) {
+        Text("Посмотреть демо-режим с фейковыми чатами")
+    }
 }
 
 @Composable
