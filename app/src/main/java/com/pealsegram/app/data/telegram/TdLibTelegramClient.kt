@@ -112,7 +112,6 @@ class TdLibTelegramClient(
     // ---------------------------------------------------------------- lifecycle
 
     override suspend fun initialize() {
-        if (initialized) return
         val current = settings.current()
         apiId = current.telegramApiId.takeIf { it > 0 } ?: TelegramConfig.apiId
         apiHash = current.telegramApiHash.ifBlank { TelegramConfig.apiHash }
@@ -121,6 +120,15 @@ class TdLibTelegramClient(
                 error = "Не заданы api_id и api_hash Telegram. Откройте «API-доступ» " +
                     "на этом экране или в настройках соединения."
             )
+            return
+        }
+        // The native client may already be running after a late timeout or a
+        // key change. Ask it for the current authorization state instead of
+        // returning silently and leaving the UI on the spinner.
+        if (initialized) {
+            if (_authState.value is AuthState.Idle) {
+                sendOneWay(JSONObject().put("@type", "getAuthorizationState"))
+            }
             return
         }
         if (!gateway.isNativeAvailable) {

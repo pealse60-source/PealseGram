@@ -84,7 +84,11 @@ fun AuthScreen(
         is AuthState.WaitingCode -> AuthStep.CODE
         is AuthState.WaitingPassword -> AuthStep.PASSWORD
         is AuthState.WaitingPhone -> AuthStep.PHONE
-        AuthState.Idle -> AuthStep.LOADING
+        // Idle means "no authorization update yet". If a connection attempt
+        // already failed or timed out, stop showing the spinner and unlock the
+        // form instead of leaving the screen stuck in the connecting state.
+        AuthState.Idle -> if (!ui.isLoading && ui.error != null) AuthStep.PHONE
+        else AuthStep.LOADING
         is AuthState.LoggedOut -> AuthStep.PHONE
     }
 

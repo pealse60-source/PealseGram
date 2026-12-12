@@ -36,3 +36,38 @@
 
 - `CONTEXT.md` в репозитории отсутствует, как и `progress.md` до этой сессии;
   файл `progress.md` создан заново.
+
+## 2026-12-12 — Фикс зависания формы API-доступа
+
+### Причина
+
+- `AuthViewModel.init` запускал `client.initialize()` даже без `api_id`/`api_hash`.
+  Пока клиент не присылал `updateAuthorizationState`, экран оставался в
+  `AuthState.Idle`, который рендерился как вечный спиннер «Подключаемся…».
+- `saveApiConfig()` устанавливал `isLoading = true` и не имел таймаута, поэтому
+  при зависшем подключении кнопка «Сохранить и подключиться» оставалась
+  заблокированной.
+
+### Исправление
+
+- В `AuthViewModel` подключение запускается только при наличии ключей в
+  DataStore или `TelegramConfig`. Без ключей сразу показывается ошибка
+  «Не заданы api_id и api_hash», нативный клиент не трогается.
+- `saveApiConfig()` валидирует `api_id`/`api_hash` до запуска подключения.
+- Все операции подключения (`initialize`, `submitPhone`, `submitCode`,
+  `submitPassword`, `retryConnection`) обёрнуты в общий `connect()` с таймаутом
+  30 секунд, сбросом `isLoading` в `finally`-подобной логике и переходом в
+  состояние ошибки.
+- Добавлен watchdog: если после таймаута авторизационное состояние всё ещё
+  `AuthState.Idle`, UI разблокируется и показывает ошибку.
+- `AuthScreen`: `AuthState.Idle` при наличии ошибки и завершённой загрузке
+  рендерится как шаг ввода, а не как спиннер.
+- `TdLibTelegramClient.initialize()` читает ключи до проверки `initialized` и
+  повторно запрашивает `getAuthorizationState`, если клиент уже запущен.
+- Плашка ошибки остаётся в обычном потоке `Column` перед кнопкой «Продолжить»,
+  без абсолютного позиционирования и наложений по z-порядку.
+
+### Проверка
+
+- `./gradlew :app:compileDebugKotlin -Ppealsegram.native=false --offline` — успешно.
+- `./gradlew :app:testDebugUnitTest -Ppealsegram.native=false --offline` — успешно.
