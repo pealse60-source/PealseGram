@@ -1,21 +1,11 @@
 pluginManagement {
     repositories {
-        // Plugin markers (including com.google.devtools.ksp) are published to
-        // the Gradle Plugin Portal and Maven Central. Query those first so a
-        // slow or failing Google Maven request can never break plugin
-        // resolution on CI.
+        // Resolve plugin markers from the Gradle Plugin Portal first, then the
+        // Android/Google Maven repository, and finally Maven Central (where
+        // com.google.devtools.ksp is also published).
         gradlePluginPortal()
+        google()
         mavenCentral()
-        google {
-            content {
-                includeGroupByRegex("com\\.android.*")
-                includeGroupByRegex("com\\.google.*")
-                includeGroupByRegex("androidx.*")
-                // KSP is a Kotlin tool, not an Android artifact: its plugin
-                // marker is not on dl.google.com, so never look for it there.
-                excludeGroupByRegex("com\\.google\\.devtools\\.ksp.*")
-            }
-        }
     }
 }
 
