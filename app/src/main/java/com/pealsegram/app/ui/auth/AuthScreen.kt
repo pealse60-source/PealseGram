@@ -54,7 +54,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -182,8 +181,7 @@ fun AuthScreen(
                                 flood = flood,
                                 onPhoneChange = viewModel::onPhoneChange,
                                 onSubmit = viewModel::submitPhone,
-                                onRetry = viewModel::retryConnection,
-                                onDemo = viewModel::enterDemoMode
+                                onRetry = viewModel::retryConnection
                             )
                             AuthStep.CODE -> CodeBody(
                                 ui = ui,
@@ -292,8 +290,7 @@ private fun PhoneBody(
     flood: Int,
     onPhoneChange: (String) -> Unit,
     onSubmit: () -> Unit,
-    onRetry: () -> Unit,
-    onDemo: () -> Unit
+    onRetry: () -> Unit
 ) {
     Text("Ваш номер", style = MaterialTheme.typography.titleLarge)
     Text(
@@ -332,20 +329,13 @@ private fun PhoneBody(
         enabled = ui.phone.count(Char::isDigit) >= 8,
         onClick = onSubmit
     )
-    TextButton(
-        onClick = onDemo,
-        enabled = !ui.isLoading,
-        modifier = Modifier.padding(top = 6.dp)
-    ) {
-        Text("Посмотреть демо-режим с фейковыми чатами")
-    }
 }
 
 @Composable
 private fun AuthErrorCard(
     message: String,
-    onRetry: () -> Unit,
-    retryEnabled: Boolean
+    onRetry: (() -> Unit)? = null,
+    retryEnabled: Boolean = true
 ) {
     Surface(
         modifier = Modifier
@@ -374,18 +364,20 @@ private fun AuthErrorCard(
                     modifier = Modifier.weight(1f)
                 )
             }
-            TextButton(
-                onClick = onRetry,
-                enabled = retryEnabled,
-                modifier = Modifier.padding(top = 4.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text("Повторить подключение")
+            if (onRetry != null) {
+                TextButton(
+                    onClick = onRetry,
+                    enabled = retryEnabled,
+                    modifier = Modifier.padding(top = 4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Повторить подключение")
+                }
             }
         }
     }
@@ -420,19 +412,11 @@ private fun CodeBody(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
         singleLine = true,
         shape = RoundedCornerShape(16.dp),
-        isError = error != null,
-        supportingText = if (error != null) {
-            {
-                Text(
-                    text = error,
-                    color = Color.Red,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        } else {
-            null
-        }
+        isError = error != null
     )
+    if (error != null) {
+        AuthErrorCard(message = error)
+    }
     FloodWaitHint(flood)
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -485,19 +469,11 @@ private fun PasswordBody(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         singleLine = true,
         shape = RoundedCornerShape(16.dp),
-        isError = error != null,
-        supportingText = if (error != null) {
-            {
-                Text(
-                    text = error,
-                    color = Color.Red,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        } else {
-            null
-        }
+        isError = error != null
     )
+    if (error != null) {
+        AuthErrorCard(message = error)
+    }
     Spacer(Modifier.height(16.dp))
     PrimaryButton(
         text = "Войти",

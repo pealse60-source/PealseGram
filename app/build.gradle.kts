@@ -1,6 +1,7 @@
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.Properties
 import org.gradle.api.tasks.Copy
 
 plugins {
@@ -16,6 +17,33 @@ plugins {
 // Services plugin wires FirebaseApp and the FCM registration automatically.
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
+}
+
+// Telegram API credentials are never hard-coded. They come from, in order:
+//   1. Gradle properties: -Ppealsegram.apiId / -Ppealsegram.apiHash
+//   2. Environment variables: PEALSEGRAM_API_ID / PEALSEGRAM_API_HASH or
+//      TELEGRAM_API_ID / TELEGRAM_API_HASH (used by GitHub Actions secrets)
+//   3. local.properties at the repository root (git-ignored, developer only)
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.isFile) {
+        file.inputStream().use { load(it) }
+    }
+}
+
+fun telegramCredential(gradleName: String, vararg localNames: String): String? {
+    providers.gradleProperty(gradleName).orNull
+        ?.trim()?.takeIf(String::isNotEmpty)
+        ?.let { return it }
+    for (name in localNames) {
+        providers.environmentVariable(name).orNull
+            ?.trim()?.takeIf(String::isNotEmpty)
+            ?.let { return it }
+        localProperties.getProperty(name)
+            ?.trim()?.takeIf(String::isNotEmpty)
+            ?.let { return it }
+    }
+    return null
 }
 
 // --- Native TDLib (libtdjson.so) -------------------------------------------
@@ -121,16 +149,19 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
-        // Optional Telegram API credentials. Pass them without committing
-        // secrets:
-        //   ./gradlew assembleDebug -Ppealsegram.apiId=123 -Ppealsegram.apiHash=...
+        // Optional Telegram API credentials. Never commit real secrets: put
+        // them in the git-ignored local.properties or CI secrets instead.
         // They can also be entered at runtime in Settings → Прокси и соединение.
-        val apiId = providers.gradleProperty("pealsegram.apiId")
-            .orElse(providers.environmentVariable("PEALSEGRAM_API_ID"))
-            .orNull?.toIntOrNull() ?: 0
-        val apiHash = providers.gradleProperty("pealsegram.apiHash")
-            .orElse(providers.environmentVariable("PEALSEGRAM_API_HASH"))
-            .orNull.orEmpty()
+        val apiId = telegramCredential(
+            "pealsegram.apiId",
+            "PEALSEGRAM_API_ID",
+            "TELEGRAM_API_ID"
+        )?.toIntOrNull() ?: 0
+        val apiHash = telegramCredential(
+            "pealsegram.apiHash",
+            "PEALSEGRAM_API_HASH",
+            "TELEGRAM_API_HASH"
+        ).orEmpty()
         buildConfigField("int", "TELEGRAM_API_ID", apiId.toString())
         buildConfigField("String", "TELEGRAM_API_HASH", "\"$apiHash\"")
 

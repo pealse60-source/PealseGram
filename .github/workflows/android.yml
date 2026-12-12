@@ -18,6 +18,9 @@ jobs:
     name: Assemble debug + release
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      PEALSEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+      PEALSEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
 
     steps:
       - name: Checkout

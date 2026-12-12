@@ -57,6 +57,48 @@ Release-сборка подписывается CI-ключом (`debug.keystore
 всегда отдавал устанавливаемый артефакт. Для публикации замените `signingConfigs.ci`
 на реальный upload key.
 
+## Setup
+
+Для работы TDLib нужны `api_id` и `api_hash`, полученные на
+[my.telegram.org](https://my.telegram.org) в разделе «API development tools».
+Ключи не хранятся в исходниках и не коммитятся.
+
+### Локальная сборка
+
+Добавьте значения в `local.properties` в корне проекта (файл уже в `.gitignore`):
+
+```properties
+TELEGRAM_API_ID=1234567
+TELEGRAM_API_HASH=0123456789abcdef0123456789abcdef
+```
+
+`app/build.gradle.kts` читает эти свойства и передаёт их в `BuildConfig`, поэтому
+после изменения файла нужно пересобрать проект:
+
+```bash
+./gradlew assembleDebug
+```
+
+Можно не трогать `local.properties`, а передать значения через Gradle-свойства или
+переменные окружения:
+
+```bash
+./gradlew assembleDebug -Ppealsegram.apiId=1234567 -Ppealsegram.apiHash=...
+# или
+PEALSEGRAM_API_ID=1234567 PEALSEGRAM_API_HASH=... ./gradlew assembleDebug
+```
+
+### GitHub Actions
+
+Добавьте секреты репозитория в **Settings → Secrets and variables → Actions**:
+
+- `TELEGRAM_API_ID` — числовой `api_id`;
+- `TELEGRAM_API_HASH` — строка `api_hash`.
+
+Workflow-файлы передают их в Gradle как `PEALSEGRAM_API_ID` / `PEALSEGRAM_API_HASH`.
+Без секретов сборка остаётся зелёной: приложение покажет ошибку о недостающих
+ключах на экране входа, а не упадёт.
+
 ## TDLib
 
 Готовых нативных бинарников TDLib нет ни в Maven Central, ни в JitPack:

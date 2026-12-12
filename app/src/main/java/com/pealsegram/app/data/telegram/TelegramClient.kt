@@ -55,12 +55,6 @@ interface TelegramClient {
     suspend fun submitPassword(password: String)
     suspend fun logout()
 
-    /**
-     * Opens the UI with the local Room demo dataset while real TDLib
-     * credentials are unavailable. No network traffic is performed.
-     */
-    suspend fun enterDemoMode()
-
     suspend fun refreshChats()
     fun observeMessages(chatId: Long): Flow<List<Message>>
     suspend fun loadMessages(chatId: Long): List<Message>
