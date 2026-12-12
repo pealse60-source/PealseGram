@@ -71,3 +71,32 @@
 
 - `./gradlew :app:compileDebugKotlin -Ppealsegram.native=false --offline` — успешно.
 - `./gradlew :app:testDebugUnitTest -Ppealsegram.native=false --offline` — успешно.
+
+## 2026-12-12 — KSP в GitHub Actions (повторное падение)
+
+### Диагностика
+
+- `pluginManagement` в `settings.gradle.kts` содержит `gradlePluginPortal()`,
+  `google()`, `mavenCentral()`; `exclusiveContent` и фильтров, исключающих
+  `com.google.devtools.ksp`, нет.
+- `kotlin = "2.0.21"`, `ksp = "2.0.21-1.0.28"` — префикс KSP совпадает с Kotlin,
+  версии менять не нужно.
+- Артефакт маркера и реализация KSP существуют:
+  `com.google.devtools.ksp.gradle.plugin:2.0.21-1.0.28` и
+  `symbol-processing-gradle-plugin:2.0.21-1.0.28` отдают HTTP 200 на Maven
+  Central, Gradle Plugin Portal и GCS-зеркале.
+- По логам Actions: успешный `build.yml` от `35e6242` выполнялся на Azure
+  (`westus`), упавший `build.yml` от `04b7797` — на AWS (`us-east-1`) при
+  одинаковом `settings.gradle.kts`. Ошибка — «could not resolve plugin
+  artifact», без сетевой причины в логе. Plugin Portal и `mavenCentral()`
+  отдают артефакты через один и тот же CDN, поэтому проблема не в версии и не
+  в порядке репозиториев, а в региональном/временном отрицательном кеше CDN.
+
+### Решение
+
+- В `pluginManagement` добавлен запасной источник — официальное GCS-зеркало
+  Maven Central `https://maven-central.storage-download.googleapis.com/maven2/`
+  с фильтром только на группу `com.google.devtools.ksp.*`.
+- Версии Kotlin/KSP/AGP не менялись; остальные зависимости продолжают
+  резолвиться из прежних репозиториев.
+- `./gradlew help -Ppealsegram.native=false --offline` — успешно.
